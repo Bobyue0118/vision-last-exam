@@ -442,6 +442,20 @@ def upsert_sticky_overview(
     else:
         lines.append(f"| **Touched Tasks ({len(touched_tasks)})** | `{', '.join(touched_tasks)}` ⚠️ (1 PR = 1 Task required) |")
 
+    if category_label == "task-fix":
+        lines.append("| **Merge Target** | `main` (`v0.1.x` frozen-baseline repair) |")
+    elif category_label == "new-task":
+        lines.append("| **Merge Target** | `v0.2` (switch PR base to `v0.2` before merge) |")
+
+    lines.extend(
+        [
+            "",
+            f"> **Reviewers:** Criteria in [`docs/TASK_DESIGN.md`](https://github.com/{repo}/blob/main/docs/TASK_DESIGN.md) "
+            f"([中文](https://github.com/{repo}/blob/main/docs/TASK_DESIGN_zh.md)) · "
+            f"Local agent skill: [`.agents/skills/vle-review-pr/SKILL.md`](https://github.com/{repo}/blob/main/.agents/skills/vle-review-pr/SKILL.md)",
+        ]
+    )
+
     body = "\n".join(lines) + "\n"
 
     comments = gh_api(f"repos/{repo}/issues/{pr_number}/comments?per_page=100", paginate=True) or []
@@ -463,6 +477,22 @@ def upsert_sticky_overview(
         print(f"PR #{pr_number}: posting sticky overview comment")
         if not dry_run:
             gh_api(f"repos/{repo}/issues/{pr_number}/comments", method="POST", payload={"body": body})
+
+
+def clear_design_hold_queue(
+    repo: str,
+    pr_number: int,
+    pr_author: str,
+    pr: dict,
+    labels: set[str],
+    dry_run: bool,
+) -> None:
+    """Remove stale routing when design review is on hold."""
+    assignees = {u["login"] for u in (pr.get("assignees") or []) if u.get("login")}
+    sync_merge_assignees(repo, pr_number, pr_author, assignees, target_state=None, dry_run=dry_run)
+    if any(lbl in labels for lbl in QUEUE_LABELS):
+        set_queue_state(repo, pr_number, labels, target_state=None, dry_run=dry_run)
+    print(f"PR #{pr_number} is held under design-todo; skipping reviewer routing.")
 
 
 def handle_pr(
@@ -487,6 +517,10 @@ def handle_pr(
             set_queue_state(repo, pr_number, current_labels, target_state=None, dry_run=dry_run)
         else:
             print(f"PR #{pr_number} is a draft; skipping queue routing until marked ready.")
+        return
+
+    if "design-todo" in current_labels:
+        clear_design_hold_queue(repo, pr_number, pr_author, pr, current_labels, dry_run)
         return
 
     head_sha = (pr.get("head") or {}).get("sha") or ""
@@ -549,20 +583,6 @@ def handle_pr(
         required_approvals=required_approvals,
         eligible_roster=roster,
     )
-    if ci_conclusion is None:
-        target = "waiting-on-author" if verdict == "CHANGES_REQUESTED" else None
-    elif ci_conclusion != "success":
-        target = "waiting-on-author"
-    else:
-        if event_kind == "review_requested" and verdict != "APPROVED":
-            target = "waiting-on-reviewer"
-        elif verdict == "APPROVED":
-            target = "ready-to-merge"
-        elif verdict == "CHANGES_REQUESTED":
-            target = "waiting-on-author"
-        else:
-            target = "waiting-on-reviewer"
-
     # Re-read PR right before mutating to guard against head advancement or draft toggle.
     current = gh_api(f"repos/{repo}/pulls/{pr_number}")
     if (
@@ -575,6 +595,28 @@ def handle_pr(
         return
 
     current_labels = {lbl["name"] for lbl in (current.get("labels") or [])}
+    if "design-todo" in current_labels:
+        clear_design_hold_queue(repo, pr_number, pr_author, current, current_labels, dry_run)
+        return
+
+    borderline = (
+        ci_conclusion == "success" and verdict == "APPROVED" and "v0.2-borderline" in current_labels
+    )
+    if ci_conclusion is None:
+        target = "waiting-on-author" if verdict == "CHANGES_REQUESTED" else None
+    elif ci_conclusion != "success":
+        target = "waiting-on-author"
+    else:
+        if event_kind == "review_requested" and verdict != "APPROVED":
+            target = "waiting-on-reviewer"
+        elif verdict == "APPROVED":
+            # Keep qualified borderline new-task PRs out of ready-to-merge for comparative v0.2 curation.
+            target = None if borderline else "ready-to-merge"
+        elif verdict == "CHANGES_REQUESTED":
+            target = "waiting-on-author"
+        else:
+            target = "waiting-on-reviewer"
+
     current_assignees = {u["login"] for u in (current.get("assignees") or []) if u.get("login")}
     requested_reviewers = [u["login"] for u in (current.get("requested_reviewers") or [])]
 
@@ -645,7 +687,7 @@ def handle_pr(
         category_label=category_label,
         ci_conclusion=ci_conclusion,
         ci_run_url=ci_run_url,
-        queue_state=target or "pending-ci",
+        queue_state=target or ("v0.2-borderline" if borderline else "pending-ci"),
         assigned_reviewers=display_reviewers,
         approval_count=approval_count,
         required_approvals=required_approvals,
