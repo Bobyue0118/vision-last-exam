@@ -1,0 +1,42 @@
+schema_version = "1.4"
+
+artifacts = [
+    { source = "/workspace/answer.json", destination = "answer.json" },
+]
+
+[task]
+name = "vle/sport-badminton-coin-toss-001"
+version = "0.1.0"
+description = "Read the upper face of each pre-match coin toss at first presentation."
+keywords = ["vle", "superhuman-vision", "sport", "badminton", "coin", "toss"]
+
+[metadata]
+benchmark = "Vision's Last Exam (VLE)"
+domain = "D07 Competitive Sports"
+capability = "I. Micro-Perception"
+modality = "silent_video"
+source_platform = "bilibili"
+source_id = "BV14TPgzAEfv, BV1RhfFBMEaW, BV17rfJBAEni, BV194f8BpE4z, BV1AyfUB9ENn, BV1mvZkBrELs, BV14RZuBSEDt, BV1pDZWBUEvK, BV1iNZsBuEtB"
+source_license = "Bilibili-Academic-Research"
+face_policy = "public_video_exception"
+audio_removed = true
+video_resolution = "852x480"
+video_fps = 25
+video_duration_sec = 19.440000
+reward_rule = "1 for exactly 9 matching decisions in clip order, otherwise 0."
+
+[agent]
+timeout_sec = 7200
+
+[environment]
+build_timeout_sec = 600
+cpus = 4
+memory_mb = 8192
+storage_mb = 10240
+workdir = "/workspace"
+network_mode = "public"
+
+[verifier]
+timeout_sec = 120
+environment_mode = "shared"
+user = "root"
