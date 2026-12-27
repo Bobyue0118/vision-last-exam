@@ -1,48 +1,53 @@
-# Blind evaluation
+# Offline checks on the replacement serves
 
-GPT-6.3 Astra at `xhigh` effort ran in an ephemeral Codex CLI session.
-Shell commands ran in a read-only sandbox with network access disabled.
-Web search was disabled. The prompt also prohibited external sources,
-other models and delegation. The solver received the English task and
-the silent video, with no source, class counts, uncut rally, answer key
-or feedback. It could inspect frames and measure motion with local tools.
+GPT-6.3 Astra, xhigh effort. Each run used a fresh ephemeral Codex CLI
+session with web search disabled and a read-only shell sandbox without
+network access. Only the task text and, in visual trials, the silent
+MP4 were provided. The model could use local tools to inspect frames.
+No key, source footage, official response, prior answers or feedback
+was provided. The stills run additionally attached the eight penultimate
+frames decoded from the same video at native size without annotations.
 
-The harness mapped /workspace to the working directory and requested
-the JSON in the final response. It saved that response as answer.json
-and invoked the submitted tests/test.sh unchanged.
+The harness mapped /workspace to the working directory and saved
+the final JSON as answer.json. It ran tests/test.sh unchanged. All
+reported responses had valid format. H means high and N means no_call.
 
-- Video SHA-256 `3a60ed02f6446c3307248463b05f24502535f364b512f579e760da8afe8c3e08`
-- Task prompt SHA-256 `1c5f1325750438fb3b5b56f1068ea77d433f80474235503bd7d4eb37f9878374`
-- Valid JSON, 5/9 correct, reward 0.
-- Missed clips — 01, 02, 06, 09.
+## Submitted wording
 
-```json
-{"predictions":["no_call","high","high","high","no_call","no_call","no_call","no_call","no_call"]}
-```
+- Input SHA-256 `33f7b71227ce1fa87148522d2bee6138a9b6cd70875be02cce43e3070d2e0210`
+- Prompt SHA-256 `05ac610cfae1abd94836cb16a1eaec8725d2fcbb354db798617efc710ea45d8d`
 
-| Clip | Prediction | Recorded | Evidence after the cutoff |
-| --- | --- | --- | --- |
-| 01 | no_call | high | F6291 · The service judge raises and holds a forearm at chest level. |
-| 02 | high | no_call | F8448 · No height signal. The serve is returned and play continues. |
-| 06 | no_call | high | F2778 · The service judge raises and holds a forearm at chest level. |
-| 09 | no_call | high | F13065 · The service judge raises and holds a forearm at chest level. |
+| Input | Matched | Reward | Missed clips | Predictions in order |
+| --- | ---: | ---: | --- | --- |
+| Video 1 | 7/8 | 0 | 04 | N, N, N, H, H, H, H, N |
+| Video 2 | 7/8 | 0 | 04 | N, N, N, H, H, H, H, N |
+| Video 3 | 7/8 | 0 | 01 | H, N, N, N, H, H, H, N |
+| Video + stills | 8/8 | 1 | — | N, N, N, N, H, H, H, N |
+| Prompt only | 3/8 | 0 | 02, 03, 06, 07, 08 | N, H, H, N, H, N, N, H |
 
-The prediction reverses 02 and 06 for the same server in the same view.
-In 02 a return is played without a height signal. In 06 the judge holds
-the height gesture. The model also misses two called serves by the other
-server. The errors concern the small vertical differences at contact and
-the uncertainty of predicting an official's decision from one camera.
-The trial cannot separate those two effects.
+All three returned valid JSON for reward 0. Runs 1 and 2 falsely called 04, and run 3 falsely called 01. Their feather tips are 8 and 12 px below the board lettering. In 05 the tip reaches 13 px above it. The returns and continued play at source F11844 and F16345 confirm the false positives. The errors are consistent with locating the moving feather edge or mapping its projection to a call. The answers alone cannot distinguish those causes.
 
-## Prompt-only control
+These are individual trials. The exact-match rule gives zero for any
+error. A uniformly random vector has a 1/256 chance of passing.
+The verifier rejects both constant answers, each single-label change
+and malformed responses.
 
-In a separate session the model had no video and could use no tools.
-The response was valid, matched 2/9 and earned reward 0.
+## Development control on the same video
 
-```json
-{"predictions":["no_call","high","no_call","no_call","high","no_call","high","no_call","high"]}
-```
+An earlier wording explicitly told the solver to form two apparent
+height groups within each broadcast, use board or seat references
+to adjust for zoom, and assign the higher group to the calls. It
+provided no counts. The final wording gives the official threshold and a timing reference.
+It leaves the choice and interpretation of visual landmarks to the solver.
 
-A uniformly random binary vector passes with probability 1/512.
-The verifier also rejects both constant predictions and every single
-label change to the reference. No partial credit is awarded.
+| Input | Matched | Reward | Missed clips | Predictions in order |
+| --- | ---: | ---: | --- | --- |
+| Video 1 | 8/8 | 1 | — | N, N, N, N, H, H, H, N |
+| Video 2 | 8/8 | 1 | — | N, N, N, N, H, H, H, N |
+| Video 3 | 8/8 | 1 | — | N, N, N, N, H, H, H, N |
+| Video + stills | 8/8 | 1 | — | N, N, N, N, H, H, H, N |
+| Prompt only | 5/8 | 0 | 01, 04, 05 | H, N, N, H, N, H, H, N |
+
+A six-serve pilot also passed all three video trials with that guidance.
+Its smaller set did not include the two new close views numbered 03
+and 08 here. No Denmark score is used to evaluate this revision.

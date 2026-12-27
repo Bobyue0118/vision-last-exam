@@ -6,22 +6,25 @@ import sys
 from pathlib import Path
 
 import cv2
-import numpy as np
 
-WIDTH, HEIGHT, FPS = 416, 204, 30
-HEADER = 36
+WIDTH, HEIGHT, FPS = 852, 480, 30
 
 
-def crop(frame, row):
-    x, y = int(row["crop_x"]), int(row["crop_y"])
-    out = np.full((HEIGHT + HEADER, WIDTH, 3), (37, 26, 17), dtype=np.uint8)
-    out[HEADER:] = frame[y : y + HEIGHT, x : x + WIDTH]
+def mask(frame, row):
+    out = frame.copy()
+    # Identical masks for both broadcasts. Hide the broadcast graphics,
+    # the small courtside score display and the uploader overlays.
+    color = (37, 26, 17)
+    out[:82, :206] = color
+    out[:88, 660:] = color
+    out[92:300, 785:] = color
+    out[438:, 580:] = color
     cv2.putText(
         out,
         row["clip"],
-        (12, 26),
+        (20, 54),
         cv2.FONT_HERSHEY_SIMPLEX,
-        0.72,
+        1.1,
         (170, 240, 120),
         2,
         cv2.LINE_AA,
@@ -49,7 +52,7 @@ def assemble(folder: Path, records):
                     ok, frame = cap.retrieve()
                     if not ok or frame.shape[:2] != (480, 852):
                         raise ValueError("Expected 852 x 480 source")
-                    frames[index] = crop(frame, row)
+                    frames[index] = mask(frame, row)
         finally:
             cap.release()
     return b"".join(frames[k] for k in range(len(frames)))
@@ -68,7 +71,7 @@ def main(folder: Path, output: Path):
         "-pix_fmt",
         "bgr24",
         "-s",
-        f"{WIDTH}x{HEIGHT + HEADER}",
+        f"{WIDTH}x{HEIGHT}",
         "-r",
         str(FPS),
         "-i",
