@@ -1,78 +1,55 @@
-# Blind evaluation
+# Blind evaluation after replacing 03 and 07
 
-GPT-6.3 Astra at `xhigh` effort ran in an ephemeral Codex CLI session.
-Shell commands ran in a read-only sandbox with network access disabled.
-Web search was disabled. The prompt also prohibited external sources,
-other models and delegation. The solver received the English task and
-the silent video, with no source, class counts, uncut rally, answer key
-or feedback. It could inspect frames and measure motion with local tools.
+The revised input has 149 frames. Two fresh ephemeral Codex CLI sessions
+used GPT-6.3 Astra at `xhigh`, with web search disabled and a read-only
+sandbox that blocked shell network access. Local frame analysis was
+allowed. No answer, source recording, match list or verifier feedback
+was supplied. The harness mapped /workspace to the working directory,
+saved each final JSON response as answer.json and scored it with the
+same tests/test.sh.
 
-The harness mapped /workspace to the working directory and requested
-the JSON in the final response. It saved that response as answer.json
-and invoked the submitted tests/test.sh unchanged.
+- MP4 SHA-256 `c076499bdc8f366b12c3d60dc0b65198891eed772086a591d5cd19baafa7b4ec`
+- Prompt SHA-256 `b437b2b83842b0a7b8faada9bd4cd2294636387d890cc71d4ad34f2c9ad52760`
 
-- Video SHA-256 `d2a6392a08f4e8ac42749331e02a3823c2d15b43cf70dc812f313fe49ca214c6`
-- Task prompt SHA-256 `b437b2b83842b0a7b8faada9bd4cd2294636387d890cc71d4ad34f2c9ad52760`
-- Valid JSON, 18/22 correct, reward 0.
-- Missed clips — 07, 17, 20, 21.
+## Prompt and video
 
-```json
-{"predictions":["clear","clear","smash","clear","smash","clear","smash","smash","clear","clear","smash","smash","clear","smash","clear","smash","smash","clear","smash","clear","clear","smash"]}
-```
-
-| Clip | Prediction | Recorded | Evidence after the cutoff |
-| --- | --- | --- | --- |
-| 07 | smash | clear | F49138 · A vertical takeoff in the right corner resembles the attack at 33327. The shuttle travels high across the net toward the opposite left rear. Lee retreats and jumps to intercept it overhead before it can reach the baseline. |
-| 17 | smash | clear | F21145 · Momota jumps laterally on the left. The shuttle continues overhead down the left channel, forcing Ginting from midcourt into the near left rear. |
-| 20 | clear | smash | F11517 · A compact jump and steep overhead acceleration send the shuttle directly at Ginting's right side. He splits and reaches down in deep lateral defence within thirteen frames. |
-| 21 | clear | smash | F45120 · The far player jumps sideways in the back corner. The shuttle shoots diagonally down to screen left. The near player lunges and stretches his racket to floor level within half a second. |
-
-On the final 22-rally set, the sheet-assisted pass called the sideways
-attack in 03 a clear and the vertical jumping clear in 07 a smash. These
-were the two added rallies. Both results are consistent with relying
-too much on the jump and misreading the final swing. In 03 the footage
-shows Ginting lunging low to his right, with the shuttle reaching the
-sideline. In 07 the shuttle stays high over the net and Lee retreats
-for an airborne overhead interception. Neither continuation was shown.
-
-The post-cut frames in the table refer to the full source recordings.
-The distinction depends on the final rotation and racket path before
-contact. Both shots can use a short lateral takeoff, so jump size alone
-cannot separate the two trajectories. See [README.md](README.md) for
-paired comparisons and the timing limits of the 25 and 30 fps sources.
-
-## Checks against alternate presentations
-
-The first 16-rally pilot had three perfect video runs (one on the early
-Denmark crop, two with the higher crop). This motivated adding matched
-strokes in the same corners and checking a larger set of distinct rallies.
-
-Separate 20-rally pilot results — video 20/20, sheets 20/20.
-
-A separate 22-rally pilot with two extra lateral attacks scored 19/22.
-
-In the sheet-assisted trial the model also received a lossless rendering
-of every frame, including the number strip, in order. For each clip put
-the first half of the decoded images in the top row (round up), then
-the rest below. Use a blank final cell for odd lengths. Save as PNG
-at native resolution with no other change. This supplies the same visual
-information in a second layout. The video and local tools remain available.
-
-Video and frame sheets — 20/22, reward 0.
+20/22, reward 0. Missed 03, 07.
 
 ```json
 {"predictions":["clear","clear","clear","clear","smash","clear","smash","smash","clear","clear","smash","smash","clear","smash","clear","smash","clear","clear","smash","smash","smash","smash"]}
 ```
 
+## Video plus frame sheets
+
+The second session also received one PNG per clip. In playback order
+place the first half of the decoded frames (round up) in the upper row
+and the rest below. Keep the native pixel size and number strip.
+Pad odd lengths with a black cell. Every image comes from the MP4.
+
+22/22, reward 1.
+
+```json
+{"predictions":["clear","clear","smash","clear","smash","clear","clear","smash","clear","clear","smash","smash","clear","smash","clear","smash","clear","clear","smash","smash","smash","smash"]}
+```
+
+## Interpretation
+
+The video-only run reversed 03 and 07. Both clips contain a repeated pose. Only the final exposure clearly separates Tai’s compact overhead strike from Nehwal’s extended reach. The frame sheets preserve that exposure at full size, and the second run got both right. Both outputs were valid. The two runs alone cannot isolate the effect of presentation.
+
+At 2733d7f the results were 18/22 and 20/22. That video used two different
+rallies at 03 and 07. Those scores are historical and do not measure this
+revision. Earlier, shorter 16- and 20-clip pilots had perfect runs.
+
 ## Prompt-only control
 
-In a separate session the model had no video and could use no tools.
-The response was valid, matched 12/22 and earned reward 0.
+The prompt and ordered answer vector are unchanged. We replayed the
+original no-video, no-tool answer against this revision's verifier.
+
+12/22, reward 0. Missed 01, 04, 05, 07, 08, 09, 16, 17, 20, 21.
 
 ```json
 {"predictions":["smash","clear","smash","smash","clear","clear","smash","clear","smash","clear","smash","smash","clear","smash","clear","clear","smash","clear","smash","clear","clear","smash"]}
 ```
 
-A uniformly random binary vector passes with probability 1/4194304.
-The verifier also rejects both constant predictions and every single
-label change to the reference. No partial credit is awarded.
+Uniform independent guesses have a 1 in 4,194,304 chance of matching
+all 22 labels. Both constant vectors and each single-label flip score zero.

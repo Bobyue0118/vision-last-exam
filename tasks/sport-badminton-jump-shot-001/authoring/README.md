@@ -3,13 +3,14 @@
 ## Where to look
 
 Use the far player's takeoff, shoulder rotation and final racket sweep.
-Step through the last three distinct images, using the rear service lines
-and advertising boards as stationary references. Compare the contact
-point to the moving hitting shoulder. A high reach in front of the body
-with the trunk pitching forward and the forearm turning down favours a
-smash. A sweep up and through the shuttle, with contact closer to the
-shoulder's vertical and less forward pitch, favours an attacking clear.
-Neither the height of the jump nor the corner alone is decisive.
+Step through distinct exposures, using the rear court lines and boards
+as stationary references. Locate the bright shuttle relative to the
+racket head and follow the hitting arm through the last sampled sweep.
+Compare strokes from the same player in the same camera. A compact
+forward turn can direct the strike down, while an extended lifting
+sweep can carry it deep. The projected reach depends on the view and
+the incoming shuttle. Do not apply a single angle or distance threshold
+across players, or classify a stroke from jump height alone.
 
 - Compare 09 with 11 and 22, all on the right of the same yellow-shirted
   player in the same camera view. Check the angle of the shoulder line
@@ -24,12 +25,21 @@ Neither the height of the jump nor the corner alone is decisive.
   upper arm is already turning into a forward blow. Lin also plays both
   shots from this corner in 15 and 14.
 
-- Contrast 03 and 07. In 03 Momota makes a sideways jump like the one
-  in 18 but directs the racket across the body and down. In 07 Shi uses
-  a vertical jump similar to 05 but drives the racket through at a less
-  closed angle. The initial crosscourt flight stays high enough for Lee
-  to retreat and intercept overhead. Judge the strike rather than using
-  the height of the jump as a proxy.
+## Why clips 03 and 07 changed
+
+At commit 2733d7f, frames 24–26 of 03 show nearly the same pose. In 07
+the shuttle is still coming down through frames 53–55. Comparisons with
+18 and 05 exposed the problem. Neither jump height nor the static shoulder
+angle identified the shot reliably at those cuts. We retired both rallies
+instead of adding the next airborne sample. The source intervals for
+the other 20 rallies, label order and scoring are unchanged.
+
+The replacements come from the same Dubai broadcast as 06, 08, 10 and
+16. Check 03 (frames 16–20) against 10 for Tai and 07 (41–44) against
+16 for Nehwal. In each new example the shuttle meets the visible racket
+head in the final exposure. No subsequent flight image is included.
+See [contact measurements](contact.md) for the coordinates, parameter
+sweep, same-corner comparison and limits of the inference.
 
 ## What the uncut rally establishes
 
@@ -39,9 +49,9 @@ spans `start` through `end` and contains source frames `first` through
 `last`. For review only, step the original through `check`. The initial
 flight and the trajectory toward the other end define the label. In this
 sample the smashes descend rapidly to a defensive reach, dive or finish.
-Their verification frames are 0.40–0.67 s after the cut. Attacking clears
+Their verification frames are 0.40–0.48 s after the cut. Attacking clears
 rise on a shallow arc and travel into the opposite rear court, forcing
-a deep reply 0.83–1.24 s after the cut. Check the trajectory as well
+a deep reply 0.88–1.24 s after the cut. Check the trajectory as well
 as the receiver's action. A low return on its own could also follow a
 drop. High defensive arcs, drives and soft drops were excluded.
 
@@ -85,4 +95,4 @@ python3 authoring/test_verifier.py
 ```
 
 The submitted video SHA-256 is
-`d2a6392a08f4e8ac42749331e02a3823c2d15b43cf70dc812f313fe49ca214c6`.
+`c076499bdc8f366b12c3d60dc0b65198891eed772086a591d5cd19baafa7b4ec`.
