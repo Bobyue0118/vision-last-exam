@@ -1,0 +1,42 @@
+schema_version = "1.4"
+
+artifacts = [
+    { source = "/workspace/answer.json", destination = "answer.json" },
+]
+
+[task]
+name = "vle/sport-badminton-line-call-001"
+version = "0.1.0"
+description = "Judge 10 close badminton landings using BWF match footage and official instant-review decisions"
+keywords = ["vle", "superhuman-vision", "sport", "badminton", "line-call", "shuttle-tracking"]
+
+[metadata]
+benchmark = "Vision's Last Exam (VLE)"
+domain = "D07 Competitive Sports"
+capability = "I. Micro-Perception"
+modality = "silent_video"
+source_platform = "bilibili"
+source_id = "BV15W41187DL"
+source_license = "Bilibili-Academic-Research"
+face_policy = "public_broadcast_exception"
+audio_removed = true
+video_resolution = "616x442"
+video_fps = 30
+video_duration_sec = 18.0
+reward_rule = "1 iff all 10 labels match in order, otherwise 0. Per-clip accuracy is diagnostic only."
+
+[agent]
+timeout_sec = 7200
+
+[environment]
+build_timeout_sec = 600
+cpus = 4
+memory_mb = 8192
+storage_mb = 10240
+workdir = "/workspace"
+network_mode = "public"
+
+[verifier]
+timeout_sec = 120
+environment_mode = "shared"
+user = "root"
