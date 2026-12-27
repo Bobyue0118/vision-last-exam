@@ -1,0 +1,10 @@
+clip,start,end,source,first,last,kind,check,side,crop_x,crop_y,player,game,score,note
+01,0,17,BV1vBt9zPEad,6213,6230,high,6291,far,218,75,Zheng,2,15-15,The service judge raises and holds a forearm at chest level.
+02,18,35,BV1vBt9zPEad,8378,8395,no_call,8448,far,218,75,Huang,2,19-19,No height signal. The serve is returned and play continues.
+03,36,53,BV1vBt9zPEad,3296,3313,high,3368,far,218,75,Huang,2,10-9,The service judge raises and holds a forearm at chest level.
+04,54,71,BV1vBt9zPEad,4713,4730,high,4780,far,218,75,Zheng,2,12-10,The service judge raises and holds a forearm at chest level.
+05,72,89,BV1vBt9zPEad,15410,15427,no_call,15480,far,218,75,Huang,3,19-15,No height signal. The serve is returned and play continues.
+06,90,107,BV1vBt9zPEad,2704,2721,high,2778,far,218,75,Huang,2,5-2,The service judge raises and holds a forearm at chest level.
+07,108,125,BV1vBt9zPEad,4178,4195,no_call,4227,far,218,75,Zheng,2,11-10,No height signal. The serve is returned and play continues.
+08,126,143,BV1vBt9zPEad,7606,7623,no_call,7668,far,218,75,Huang,2,18-19,No height signal. The serve is returned and play continues.
+09,144,161,BV1vBt9zPEad,12988,13005,high,13065,far,218,75,Zheng,3,11-7,The service judge raises and holds a forearm at chest level.
