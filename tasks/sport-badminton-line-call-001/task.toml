@@ -7,7 +7,7 @@ artifacts = [
 [task]
 name = "vle/sport-badminton-line-call-001"
 version = "0.1.0"
-description = "Judge 10 close badminton landings using BWF match footage and official instant-review decisions"
+description = "Judge 10 badminton landings at first floor contact in BWF singles and doubles"
 keywords = ["vle", "superhuman-vision", "sport", "badminton", "line-call", "shuttle-tracking"]
 
 [metadata]
@@ -16,7 +16,7 @@ domain = "D07 Competitive Sports"
 capability = "I. Micro-Perception"
 modality = "silent_video"
 source_platform = "bilibili"
-source_id = "BV15W41187DL"
+source_id = "BV15W41187DL, BV18p4y1H73D"
 source_license = "Bilibili-Academic-Research"
 face_policy = "public_broadcast_exception"
 audio_removed = true
