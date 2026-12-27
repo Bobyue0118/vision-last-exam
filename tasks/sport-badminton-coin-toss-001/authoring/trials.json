@@ -1,0 +1,281 @@
+{
+  "model": "gpt-6.3-astra",
+  "model_reasoning_effort": "xhigh",
+  "web_search": "disabled",
+  "sandbox": "read-only",
+  "input_sha256": "c9e853424bad739ed37a8b52fa6b364937145610d65d659a2d548fb2a3d55972",
+  "final": {
+    "Video 1": {
+      "predictions": [
+        "tails",
+        "heads",
+        "tails",
+        "tails",
+        "heads",
+        "heads",
+        "heads",
+        "heads",
+        "tails"
+      ],
+      "matched": 8,
+      "total": 9,
+      "reward": 0,
+      "wrong": [
+        "08"
+      ],
+      "local_commands": 22
+    },
+    "Video 2": {
+      "predictions": [
+        "tails",
+        "heads",
+        "tails",
+        "tails",
+        "heads",
+        "heads",
+        "heads",
+        "heads",
+        "tails"
+      ],
+      "matched": 8,
+      "total": 9,
+      "reward": 0,
+      "wrong": [
+        "08"
+      ],
+      "local_commands": 25
+    },
+    "Video 3": {
+      "predictions": [
+        "tails",
+        "heads",
+        "tails",
+        "tails",
+        "heads",
+        "heads",
+        "heads",
+        "heads",
+        "tails"
+      ],
+      "matched": 8,
+      "total": 9,
+      "reward": 0,
+      "wrong": [
+        "08"
+      ],
+      "local_commands": 30
+    },
+    "Prompt only": {
+      "predictions": [
+        "tails",
+        "heads",
+        "heads",
+        "tails",
+        "heads",
+        "tails",
+        "tails",
+        "heads",
+        "tails"
+      ],
+      "matched": 5,
+      "total": 9,
+      "reward": 0,
+      "wrong": [
+        "03",
+        "06",
+        "07",
+        "08"
+      ],
+      "local_commands": 0
+    },
+    "With crops": {
+      "predictions": [
+        "tails",
+        "heads",
+        "tails",
+        "tails",
+        "heads",
+        "heads",
+        "heads",
+        "heads",
+        "tails"
+      ],
+      "matched": 8,
+      "total": 9,
+      "reward": 0,
+      "wrong": [
+        "08"
+      ],
+      "local_commands": 36
+    }
+  },
+  "development": {
+    "Eight clips, longer view": {
+      "predictions": [
+        "tails",
+        "tails",
+        "heads",
+        "tails",
+        "heads",
+        "heads",
+        "tails",
+        "tails"
+      ],
+      "matched": 8,
+      "total": 8,
+      "reward": 1,
+      "wrong": [],
+      "local_commands": 10
+    },
+    "Eight clips, longer view with crops": {
+      "predictions": [
+        "tails",
+        "tails",
+        "heads",
+        "tails",
+        "heads",
+        "heads",
+        "tails",
+        "tails"
+      ],
+      "matched": 8,
+      "total": 8,
+      "reward": 1,
+      "wrong": [],
+      "local_commands": 23
+    },
+    "Eight clips, prompt only": {
+      "predictions": [
+        "tails",
+        "heads",
+        "heads",
+        "tails",
+        "heads",
+        "tails",
+        "tails",
+        "heads"
+      ],
+      "matched": 5,
+      "total": 8,
+      "reward": 0,
+      "wrong": [
+        "02",
+        "06",
+        "08"
+      ],
+      "local_commands": 0
+    },
+    "Eight clips, earlier cutoff 1": {
+      "predictions": [
+        "tails",
+        "tails",
+        "heads",
+        "tails",
+        "heads",
+        "heads",
+        "tails",
+        "tails"
+      ],
+      "matched": 8,
+      "total": 8,
+      "reward": 1,
+      "wrong": [],
+      "local_commands": 38
+    },
+    "Eight clips, earlier cutoff 2": {
+      "predictions": [
+        "tails",
+        "tails",
+        "heads",
+        "tails",
+        "heads",
+        "heads",
+        "tails",
+        "tails"
+      ],
+      "matched": 8,
+      "total": 8,
+      "reward": 1,
+      "wrong": [],
+      "local_commands": 26
+    },
+    "Eight clips, earlier cutoff 3": {
+      "predictions": [
+        "tails",
+        "tails",
+        "heads",
+        "tails",
+        "heads",
+        "heads",
+        "tails",
+        "tails"
+      ],
+      "matched": 8,
+      "total": 8,
+      "reward": 1,
+      "wrong": [],
+      "local_commands": 35
+    },
+    "Eight clips, earlier cutoff with crops": {
+      "predictions": [
+        "tails",
+        "tails",
+        "heads",
+        "tails",
+        "heads",
+        "heads",
+        "tails",
+        "tails"
+      ],
+      "matched": 8,
+      "total": 8,
+      "reward": 1,
+      "wrong": [],
+      "local_commands": 47
+    },
+    "Previous order, nine clips": {
+      "predictions": [
+        "heads",
+        "heads",
+        "tails",
+        "tails",
+        "heads",
+        "heads",
+        "tails",
+        "tails",
+        "heads"
+      ],
+      "matched": 8,
+      "total": 9,
+      "reward": 0,
+      "wrong": [
+        "09"
+      ],
+      "local_commands": 26
+    },
+    "Previous order, nine clips, prompt only": {
+      "predictions": [
+        "heads",
+        "tails",
+        "tails",
+        "heads",
+        "tails",
+        "heads",
+        "heads",
+        "tails",
+        "heads"
+      ],
+      "matched": 4,
+      "total": 9,
+      "reward": 0,
+      "wrong": [
+        "02",
+        "04",
+        "05",
+        "07",
+        "09"
+      ],
+      "local_commands": 0
+    }
+  }
+}
