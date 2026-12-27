@@ -32,4 +32,6 @@ Compare the final racket sweep and the first shuttle displacement with the held 
 
 ### Answer
 
+Work offline. Use only this prompt and the supplied video. Do not access the internet, external recordings or other models.
+
 Write a UTF-8 JSON object to `/workspace/answer.json` with exactly one key, `"zones"`. Its value must be an array of exactly 20 integers in clip order from 01 through 20. Each integer must be between 1 and 5 inclusive. Repeated values are allowed. Duplicate keys, extra fields, strings, floats and booleans are invalid. Only an exact match of all 20 entries earns credit.
