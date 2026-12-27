@@ -1,0 +1,42 @@
+schema_version = "1.4"
+
+artifacts = [
+    { source = "/workspace/answer.json", destination = "answer.json" },
+]
+
+[task]
+name = "vle/sport-badminton-deception-001"
+version = "0.1.0"
+description = "Anticipate deceptive strokes from 10 pre-contact badminton sequences in BWF singles matches"
+keywords = ["vle", "superhuman-vision", "sport", "badminton", "anticipation", "deception"]
+
+[metadata]
+benchmark = "Vision's Last Exam (VLE)"
+domain = "D07 Competitive Sports"
+capability = "III. Super-Decoding"
+modality = "silent_video"
+source_platform = "bilibili"
+source_id = "BV1pK411T7dz"
+source_license = "Bilibili-Academic-Research"
+face_policy = "public_broadcast_exception"
+audio_removed = true
+video_resolution = "616x442"
+video_fps = 30
+video_duration_sec = 10.0
+reward_rule = "1 iff all 10 labels match in order, otherwise 0. Per-clip accuracy is diagnostic only."
+
+[agent]
+timeout_sec = 7200
+
+[environment]
+build_timeout_sec = 600
+cpus = 4
+memory_mb = 8192
+storage_mb = 10240
+workdir = "/workspace"
+network_mode = "public"
+
+[verifier]
+timeout_sec = 120
+environment_mode = "shared"
+user = "root"
