@@ -22,7 +22,7 @@ face_policy = "public_video_exception"
 audio_removed = true
 video_resolution = "384x242"
 video_fps = 30
-video_duration_sec = 5.333333
+video_duration_sec = 4.966667
 reward_rule = "1 for exactly 22 matching decisions in clip order, otherwise 0."
 
 [agent]
