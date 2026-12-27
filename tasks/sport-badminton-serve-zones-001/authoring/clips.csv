@@ -1,0 +1,21 @@
+clip,source,discipline,server,crop_x,crop_y,first,last,serve,check_frame,continuation,zone,lane_frame
+01,BV12J4m1g7FE,MD,far,92,82,18460,18479,flick,18500,The high serve runs toward the outer rear channel.,4,18500
+02,BV1sT41117Z4,MD,far,216,78,14716,14735,flick,14760,The rising serve tracks right toward the back corner.,4,14766
+03,BV1sT41117Z4,MD,far,216,78,22735,22754,low,22769,The low flight stays close to the centre line.,1,22767
+04,BV12J4m1g7FE,MD,far,92,82,23682,23701,flick,23731,The shuttle travels deep and wide. It is played back after a turn.,4,23729
+05,BV1sT41117Z4,MD,far,216,78,77931,77950,low,77965,The short serve comes tight to the central T.,1,77961
+06,BV1JM4y1B7HJ_7,XD,far,200,115,756,775,low,791,The low serve stays inside the centre-side part of the service box.,1,792
+07,BV17x4y1r75w,XD,near,126,102,18645,18664,low,18678,The shuttle skims toward the T from the oblique view.,1,18679
+08,BV17x4y1r75w,XD,near,126,102,3694,3713,low,3727,The short serve heads toward the centre in the wider view.,1,3725
+09,BV17x4y1r75w,XD,near,126,102,17143,17162,flick,17186,The flight rises toward the outer rear lane.,4,17191
+10,BV1JM4y1B7HJ_7,XD,far,200,115,1515,1534,flick,1556,The shuttle rises deep near the centre line.,3,1558
+11,BV1Aw5n6YEAt,XD,far,200,115,18470,18489,flick,18513,The high flight clears the tape and stays near the middle line.,3,18514
+12,BV17x4y1r75w,XD,near,126,102,16045,16064,flick,16088,The shuttle rises steeply toward the outside rear channel.,4,16093
+13,BV1Aw5n6YEAt,XD,far,200,115,17475,17494,low,17509,The shuttle takes a short path to the T.,1,17509
+14,BV17x4y1r75w,XD,near,126,102,16246,16265,flick,16289,The horizontal bearing continues outward toward the rear service line.,4,16290
+15,BV17x4y1r75w,XD,near,126,102,17049,17068,low,17082,The compact serve approaches the front inside lane.,1,17081
+16,BV1sT41117Z4,MD,far,216,78,80204,80223,low,80238,The short serve heads straight toward the T.,1,80235
+17,BV1sT41117Z4,MD,far,216,78,27455,27474,flick,27503,The flight angles outward to the rear of the service box.,4,27503
+18,BV12J4m1g7FE,MD,far,92,82,21170,21189,low,21204,The low serve heads farther from the T than the other low serve in this view.,5,21202
+19,BV12J4m1g7FE,MD,far,92,82,27439,27458,low,27473,The low flight is directed toward the T.,1,27472
+20,BV1sT41117Z4,MD,far,216,78,73847,73866,flick,73888,The flight climbs toward the outside rear lane.,4,73886
