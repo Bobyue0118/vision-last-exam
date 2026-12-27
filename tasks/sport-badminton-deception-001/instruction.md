@@ -7,4 +7,6 @@ Each clip has 30 frames at 30 fps. The header shows the clip number and the play
 
 Judge the preparation and release, without using the outcome of the rally. You do not need to infer the player's thoughts.
 
+Work offline. Use only this prompt and the supplied video. Do not access the internet, external recordings or other models.
+
 Write a UTF-8 JSON object to `/workspace/answer.json` with exactly one key, `"predictions"`. Its value must be an array of exactly 10 lowercase strings, each `"feint"` or `"direct"`, in clip order starting with clip 01. No extra or duplicate keys are allowed. All 10 decisions must be correct for credit.
