@@ -1,0 +1,42 @@
+schema_version = "1.4"
+
+artifacts = [
+    { source = "/workspace/answer.json", destination = "answer.json" },
+]
+
+[task]
+name = "vle/sport-badminton-serve-zones-001"
+version = "0.1.0"
+description = "Predict five mirrored service targets from BWF doubles strokes through the first image of shuttle flight."
+keywords = ["vle", "superhuman-vision", "sport", "badminton", "serve", "launch-kinematics"]
+
+[metadata]
+benchmark = "Vision's Last Exam (VLE)"
+domain = "D07 Competitive Sports"
+capability = "III. Super-Decoding"
+modality = "silent_video"
+source_platform = "bilibili"
+source_id = "BV12J4m1g7FE, BV17x4y1r75w, BV1sT41117Z4, BV1JM4y1B7HJ, BV1Aw5n6YEAt"
+source_license = "Bilibili-Academic-Research"
+face_policy = "public_video_exception"
+audio_removed = true
+video_resolution = "448x320"
+video_fps = 30
+video_duration_sec = 13.333
+reward_rule = "1 for exactly 20 matching integer target IDs in clip order, otherwise 0."
+
+[agent]
+timeout_sec = 7200
+
+[environment]
+build_timeout_sec = 600
+cpus = 4
+memory_mb = 8192
+storage_mb = 10240
+workdir = "/workspace"
+network_mode = "public"
+
+[verifier]
+timeout_sec = 120
+environment_mode = "shared"
+user = "root"
