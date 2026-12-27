@@ -1,26 +1,45 @@
-# Blind evaluation
+# Blind evaluation of the revised video
 
-One independent run of GPT-6.3 Astra at `xhigh` reasoning effort in Codex CLI.
-The read-only solver sandbox had web search disabled and no network access
-for commands. Only the English prompt and final MP4 were supplied as task
-inputs. The prompt mapped /workspace to the working directory and requested
-the JSON in the final message. Local frame extraction and motion analysis
-were allowed. No reference, match list or source URL was supplied. The
-returned JSON was saved as answer.json and scored by tests/test.sh.
+Both video runs used the same English instruction and MP4 with GPT-6.3
+Astra at `xhigh` in separate read-only Codex CLI sessions. Web search and
+network access for solver commands were disabled. The harness mapped
+`/workspace` to the working directory and collected the final JSON as
+`answer.json`. Local frame extraction was allowed. The solver received
+no reference, annotations, source links, match names or other task data.
+The second session also read local video-tool instructions. Neither run
+called another model. The predictions played no role in assigning labels.
 
-- Video SHA-256 — `284f93f926f904b3faf9c0c2a9b3cbe125d0674f7c9b53ab62b0a6df5a1cc207`
-- Format valid, 6/10 correct, reward 0.
-- Missed clips — 05, 06, 07, 10.
+Input SHA-256 — `268f78217667a6003216b2e3b403c59efbca3611c71af7758664a7d00eb5c8f6`
+
+| Input | Valid JSON | Correct | Missed clips | Reward |
+| --- | --- | ---: | --- | ---: |
+| Video, run 1 | Yes | 9/10 | 10 | 0 |
+| Video, run 2 | Yes | 10/10 | None | 1 |
+| Prompt only | Yes | 6/10 | 02, 04, 06, 10 | 0 |
+
+In run 1 the model labeled 10 a continuous return. Compare it with 08
+from the same rally. In 10 the backhand is already offered in frames
+15–22. The body keeps advancing while the hand checks and the racket
+changes pitch into the tap at 23–29. In 08 the hand travels out until
+contact. The miss was a stroke classification error, with all ten
+predictions present. See the [source audit](README.md) for the replay.
+
+The prompt-only run was instructed to guess without tools or video.
+It is a diagnostic and does not count as a video failure. All three
+outputs were scored with the task verifier. The grading rule requires
+an exact sequence, with a 1/1024 chance under independent uniform guesses.
+These local trials do not estimate a population success rate.
+
+## Returned JSON in table order
 
 ```json
-{"predictions":["feint","feint","direct","direct","feint","feint","direct","direct","feint","direct"]}
+{"predictions":["feint","feint","direct","direct","direct","direct","feint","direct","feint","direct"]}
 ```
 
-The run marked the two single downward blocks in 05 and 06 as feints and
-missed the checks in 07 and 10. These errors concern the timing of the
-racket relative to the falling shuttle. All ten entries were present and
-valid. See the source-frame intervals in clips.csv to inspect each case.
+```json
+{"predictions":["feint","feint","direct","direct","direct","direct","feint","direct","feint","feint"]}
+```
 
-Both constant predictions score zero. Uniform independent guesses have a
-1/1024 chance of matching all ten labels. This is a local blind run,
-separate from the official Harbor evaluation.
+```json
+{"predictions":["feint","direct","direct","feint","direct","feint","feint","direct","feint","direct"]}
+```
