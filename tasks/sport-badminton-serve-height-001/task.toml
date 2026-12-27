@@ -16,14 +16,14 @@ domain = "D07 Competitive Sports"
 capability = "I. Micro-Perception"
 modality = "silent_video"
 source_platform = "bilibili"
-source_id = "BV1vBt9zPEad"
+source_id = "BV1aygkzUEUZ, BV1LzpFzKE7D"
 source_license = "Bilibili-Academic-Research"
 face_policy = "public_video_exception"
 audio_removed = true
-video_resolution = "416x240"
+video_resolution = "852x480"
 video_fps = 30
-video_duration_sec = 5.400000
-reward_rule = "1 for exactly 9 matching decisions in clip order, otherwise 0."
+video_duration_sec = 4.800000
+reward_rule = "1 for exactly 8 matching decisions in clip order, otherwise 0."
 
 [agent]
 timeout_sec = 7200
