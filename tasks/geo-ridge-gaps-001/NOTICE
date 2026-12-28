@@ -1,0 +1,12 @@
+Public domain source materials
+
+NPS Photo, Panoramic Views from Dege Peak, 27 September 2020.
+https://npgallery.nps.gov/AssetDetail/66244fce-eae2-4076-a56b-d31fc6a42ed3
+https://commons.wikimedia.org/wiki/File:Panoramic_Views_from_Dege_Peak_(66244fce-eae2-4076-a56b-d31fc6a42ed3).JPG
+Six crops of the original panorama, without metadata.
+
+U.S. Geological Survey, The National Map, 3D Elevation Program,
+1 arc-second bare-earth DEM, tile n47w122.
+https://data.usgs.gov/datacatalog/data/USGS%3A35f9c4d4-b113-4c8d-8691-47c428c29a5b
+https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1/TIFF/current/n47w122/USGS_1_n47w122.tif
+Reprojected and resampled to a local 25 m grid, encoded in decimetres.

@@ -1,0 +1,36 @@
+{
+  "trial": {
+    "prediction": {
+      "site": 23,
+      "offsets": [
+        -701,
+        -1294,
+        790,
+        350,
+        -343
+      ]
+    },
+    "result": {
+      "reward": 1,
+      "site_correct": true,
+      "offsets_within_tolerance": 5
+    }
+  },
+  "prompt": {
+    "prediction": {
+      "site": 17,
+      "offsets": [
+        1036,
+        -514,
+        1549,
+        -1093,
+        468
+      ]
+    },
+    "result": {
+      "reward": 0,
+      "site_correct": false,
+      "offsets_within_tolerance": 0
+    }
+  }
+}

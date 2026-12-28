@@ -1,0 +1,40 @@
+schema_version = "1.4"
+artifacts = [
+    { source = "/workspace/answer.json", destination = "answer.json" },
+]
+
+[task]
+name = "vle/geo-ridge-gaps-001"
+version = "0.1.0"
+description = "Locate the camera among 28 sites and restore the signed column offsets of five disjoint mountain panorama fragments from a sixth crop and an elevation raster."
+keywords = ["vle", "terrain", "panorama", "photogrammetry", "D05", "geo"]
+
+[metadata]
+benchmark = "Vision's Last Exam (VLE)"
+domain = "D05 Civil & Earth Sciences"
+capability = "III. Super-Decoding"
+modality = "multi_image"
+source_platform = "NPS NPGallery and USGS 3DEP"
+source_id = "66244fce-eae2-4076-a56b-d31fc6a42ed3 and USGS_1_n47w122"
+source_license = "Public Domain (NPS and USGS)"
+face_policy = "strict_zero_face"
+audio_removed = true
+image_count = 7
+image_resolution = "308x520 (6 fragments), 1201x1001 (16-bit elevation)"
+reward_rule = "Binary {0,1}. The camera site must match exactly. Every signed integer column displacement must be within 48 px inclusive of its source displacement."
+
+[agent]
+timeout_sec = 7200
+
+[environment]
+build_timeout_sec = 600
+cpus = 4
+memory_mb = 8192
+storage_mb = 10240
+workdir = "/workspace"
+network_mode = "public"
+
+[verifier]
+timeout_sec = 120
+environment_mode = "shared"
+user = "root"
