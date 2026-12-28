@@ -1,7 +1,9 @@
 Caliscope, Donald "Mac" Prible and contributors.
 https://github.com/mprib/caliscope/tree/10d6a55864d56066101fe2bad273da81240c23cf/tests/sessions/charuco_calibration
 Derived from cameras 0, 2 and 3. Frames were selected, converted to grayscale,
-masked for privacy and reordered. Camera intrinsics are used only to construct the privacy mask.
+windowed and independently reordered. A retains five fixed strips per exposure.
+B and C retain fixed rectangular windows. These visibility restrictions and
+missing views are benchmark choices applied to the original recordings.
 The source license follows.
 
 BSD 2-Clause License

@@ -5,8 +5,8 @@ artifacts = [
 
 [task]
 name = "vle/ind-board-triplets-001"
-version = "0.1.0"
-description = "Recover 18 complete exposures of a moving calibration target across three independently shuffled camera queues with 15 unmatched views."
+version = "0.2.0"
+description = "Recover 12 complete and 12 two-camera cycles from 69 shuffled partial board images, including one strip-sampled view, with nine singletons."
 keywords = ["vle", "industrial-metrology", "charuco", "partial-matching", "D04", "ind"]
 
 [metadata]
@@ -21,7 +21,7 @@ face_policy = "strict_zero_face"
 audio_removed = true
 image_count = 69
 image_resolution = "1280x720"
-reward_rule = "Binary {0,1}. All 18 distinct three-camera sync groups must agree exactly with the capture log, ignoring row order."
+reward_rule = "Binary {0,1}. Exact set of 24 sync groups in any order. Twelve complete, four per camera pair, zero for the missing camera."
 
 [agent]
 timeout_sec = 7200

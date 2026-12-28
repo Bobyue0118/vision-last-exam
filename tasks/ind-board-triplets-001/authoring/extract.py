@@ -1,4 +1,4 @@
-"""Rebuild the de-identified task from a Caliscope checkout into an empty directory."""
+"""Build fixed-window images and the sync-log key in a fresh output directory."""
 import csv
 import json
 import sys
@@ -6,67 +6,67 @@ from pathlib import Path
 
 import cv2 as cv
 import numpy as np
-try:
-    import tomllib
-except ImportError:
-    import tomli as tomllib
 
 
-def aperture(frame, matrix, distortion, board, detector):
-    gray = cv.cvtColor(frame, cv.COLOR_BGR2GRAY)
-    points, ids, _, _ = detector.detectBoard(255 - gray)
-    obj = board.getChessboardCorners()[ids.ravel()]
-    ok, r, t = cv.solvePnP(obj, points, matrix, distortion)
-    assert ok
-    outline = np.float64([[6, 6, 0], [210, 6, 0], [210, 264, 0], [6, 264, 0]])
-    poly = cv.projectPoints(outline, r, t, matrix, distortion)[0]
-    # Coarse 16-pixel privacy blocks. Preserve sensor coordinates and intensities.
-    mask = np.zeros_like(gray)
-    cv.fillConvexPoly(mask, np.rint(poly).astype(np.int32), 1)
-    blocks = mask.reshape(45, 16, 80, 16).max(axis=(1, 3))
-    return gray * blocks.repeat(16, axis=0).repeat(16, axis=1)
+# Camera ID and a single half-open sensor window (left, top, right, bottom).
+WINDOWS = {"A": (0, 600, 176, 824, 416),
+           "B": (2, 577, 468, 751, 638),
+           "C": (3, 380, 340, 540, 480)}
+
+
+def select():
+    # Zero-based decoded frames. Keep the three cameras' original cycle numbers.
+    pool = [i for i in range(69, 111) if i not in (71, 82, 86, 88, 91, 96, 98, 105, 110)]
+    # Replace one ambiguous singleton before shuffling, preserving all other slots.
+    pool[pool.index(93)] = 71
+    rng = np.random.default_rng(832513)
+    cycles = rng.permutation(pool)
+    pairs = cycles[12:24].reshape(3, 4)  # rows omit A, B and C, respectively
+    singles = cycles[24:].reshape(3, 3)
+    for i in range(3):
+        keep = np.r_[cycles[:12], pairs[np.arange(3) != i].ravel(), singles[i]]
+        yield {int(frame): slot for slot, frame in enumerate(rng.permutation(keep), 1)}
 
 
 def build(repo, output):
-    session = repo / 'tests/sessions/charuco_calibration'
-    videos = session / 'calibration/extrinsic'
-    cameras = tomllib.loads((session / 'camera_array.toml').read_text())['cameras']
-    with (videos / 'timestamps.csv').open() as f:
+    videos = repo / "tests/sessions/charuco_calibration/calibration/extrinsic"
+    with (videos / "timestamps.csv").open() as f:
         rows = list(csv.DictReader(f))
-    board = cv.aruco.CharucoBoard((4, 5), 54., 40.5,
-                                 cv.aruco.getPredefinedDictionary(cv.aruco.DICT_4X4_1000))
-    detector = cv.aruco.CharucoDetector(board)
-    assets = output / 'assets'
+    assets = output / "assets"
     assets.mkdir(parents=True, exist_ok=False)
-    usable = [i for i in range(69, 111) if i not in (71, 82, 86, 91, 96, 98, 105, 110, 88)]
-    rng = np.random.default_rng(628105)
-    order = rng.permutation(usable)
-    frames = {}
-    for idx, (name, cam) in enumerate(zip('ABC', (0, 2, 3))):
-        meta = cameras[str(cam)]
-        k, d = np.array(meta['matrix']), np.array(meta['distortions'])
-        selected = rng.permutation(np.r_[order[:18], order[18 + 5*idx:23 + 5*idx]])
-        records = [r for r in rows if int(r['cam_id']) == cam]
+    groups, times = {}, {}
+    for (label, (cam, x, y, right, bottom)), slots in zip(WINDOWS.items(), select()):
+        records = [r for r in rows if int(r["cam_id"]) == cam]
         assert len(records) == 111
-        cap = cv.VideoCapture(str(videos / f'cam_{cam}.mp4'))
-        frames[name] = {}
+        cap = cv.VideoCapture(str(videos / f"cam_{cam}.mp4"))
         for i, row in enumerate(records):
-            ok, image = cap.read()
-            assert ok and int(row['frame_index']) == i + 26
-            if i in selected:
-                number = int(np.flatnonzero(selected == i)[0]) + 1
-                frames[name][int(row['sync_index'])] = number
-                tile = aperture(image, k, d, board, detector)
-                assert cv.imwrite(str(assets / f'{name}{number:02}.png'), tile)
+            ok, frame = cap.read()
+            assert ok and int(row["frame_index"]) == i + 26
+            if i not in slots:
+                continue
+            sync = int(row["sync_index"])
+            groups.setdefault(sync, {})[label] = slots[i]
+            times.setdefault(sync, []).append(float(row["frame_time"]))
+            gray = cv.cvtColor(frame, cv.COLOR_BGR2GRAY)
+            image = np.zeros_like(gray)
+            image[y:bottom, x:right] = gray[y:bottom, x:right]
+            if label == "A":
+                # Keep five simultaneous 32-row strips at a 48-row pitch.
+                image[(np.arange(len(gray)) - y) % 48 >= 32] = 0
+            if not cv.imwrite(str(assets / f"{label}{slots[i]:02}.png"), image):
+                raise OSError("Could not write image")
         assert not cap.read()[0]
         cap.release()
-    common = set.intersection(*(set(f) for f in frames.values()))
-    triples = sorted([frames[c][sync] for c in 'ABC'] for sync in common)
-    assert len(triples) == 18
-    for dest, data in [(output / 'gt.json', {'triples': triples}),
-                       (output / 'sync.json', frames)]:
-        dest.write_text(json.dumps(data, indent=2) + '\n')
+
+    assert sorted(map(len, groups.values())) == [1]*9 + [2]*12 + [3]*12
+    within = max(max(ts) - min(ts) for ts in times.values())
+    ordered = [times[s] for s in sorted(times)]
+    between = min(min(b) - max(a) for a, b in zip(ordered, ordered[1:]))
+    print(f"Max within cycle {1000*within:.3f} ms, min between cycles {1000*between:.3f} ms")
+    key = sorted([group.get(c, 0) for c in "ABC"] for group in groups.values() if len(group) > 1)
+    (output / "gt.json").write_text(json.dumps({"groups": key}) + "\n")
+    (output / "sync.json").write_text(json.dumps(groups, sort_keys=True, indent=2) + "\n")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     build(Path(sys.argv[1]), Path(sys.argv[2]))
