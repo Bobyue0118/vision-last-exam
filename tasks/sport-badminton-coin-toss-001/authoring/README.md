@@ -28,6 +28,77 @@ Use the input alone. Compare the narrow stripe on the moving disc with two neigh
 
 The strongest warm streak stays in the middle as the disc moves. The dark field continues around its right and lower edges. The combination favours a warm emblem on a dark ground. The narrow stripe can also look like a lit gold emblem at this scale. This is the principal ambiguity to inspect when judging solvability. The later view establishes the label independently of the above comparison.
 
+### Blinded comparison against both faces
+
+Run `python -B authoring/blind_panel.py /tmp/toss-panel` with a new output
+directory. Give a fresh reader only the nine PNGs, the two face definitions
+and the instruction to classify A–E in order. Keep the printed order private
+until the answer is locked. Each strip contains the last four consecutive
+48 × 30 windows from the **input** MP4, left to right. The script uses the
+end and centre columns of clips.csv and the four reference identities.
+There are no later frames, grade feedback, source names or class counts.
+The A/B suffixes on the references distinguish examples of the same face.
+This is a diagnostic with localization and reference labels supplied.
+
+Two fresh GPT-6 (Codex) sessions ran independently. Both reported zero web
+searches and no network use. These were local sessions without a certified
+air gap. The unaided session saw the unchanged instruction and MP4 and
+scored 8/9 (reward 0). The other saw only the blinded comparison above.
+The four references covered bright and dark presentations of heads (02,
+06) and tails (01, 04). Neither reader was told which clip was disputed.
+The author knew the labels when preparing the comparison. Predictions were
+locked before scoring and are in [trials.json](trials.json).
+
+| Probe | Clip after unblinding | Reader | Reference | Reader confidence |
+| --- | --- | --- | --- | ---: |
+| A | 05 | heads | heads | 90% |
+| B | 09 | tails | tails | 70% |
+| C | 08 | heads | tails | 58% |
+| D | 07 | heads | heads | 69% |
+| E | 03 | tails | tails | 90% |
+
+Both missed 08. The panel reader saw a pale curved stroke on a reddish
+field and considered the dark right edge a possible shadow. The confidence
+values are self-reports. The comparison provides no human accuracy estimate.
+
+### Testing the alternative reading
+
+The warm stripe alone cannot distinguish a red emblem from a gold glint.
+Compare how far the warmth spreads into the field. Run
+`python -B authoring/check_contrast.py` for the following retrospective
+measurements on the original pixels. Each entry is median R−B in a 3 × 3
+patch. A third patch nine pixels out from the field samples the adjacent
+palm as a local colour reference. The last column translates the mark and
+field together by all nine combinations of −1, 0 and +1 pixels per axis
+and reports the range of mark minus field.
+
+| Clip | Frame | Mark | Field | Palm | Contrast range |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 01 | 53 | 51 | 41 | 28 | 6 to 20 |
+| 02 | 107 | 105 | 111 | 76 | −14 to 5 |
+| 04 | 215 | 76 | 68 | 81 | −2 to 14 |
+| 06 | 323 | 36 | 34 | 23 | −2 to 6 |
+| 08 | 428 | 77 | 51 | 51 | 19 to 26 |
+| 08 | 429 | 76 | 54 | 51 | 19 to 24 |
+| 08 | 431 | 73 | 53 | 56 | 15 to 41 |
+
+In both red-field controls the warmth extends across the field, even in
+the dim example 06. In 08 it is concentrated at the mark. The off-centre
+patch is much darker than the hand but its R−B differs from the local palm
+by at most three counts. Its contrast with the mark stays above both heads
+controls across the tested shifts. This supports the dark-field reading.
+It does not exclude every lighting model. The palm is an imperfect colour
+reference, and the two tails controls show variation in the same measure.
+The points were hand-located after unblinding and cannot establish a
+general classifier.
+
+In OpenCV 4.11 the windows in frames 429 and 430 are byte-identical.
+The four samples provide only three distinct glimpses. Zooming makes the
+few colour samples easier to see but cannot restore their spatial detail.
+That explains a possible difficulty even with frame stepping. The failures
+remain concentrated in one recording. No trained-human study or additional
+independent hard toss is claimed.
+
 ## Independent check and rebuild
 
 `NOTICE` gives the nine match sources, uploads and content IDs. Use the 852 by 480 AVC video streams without preroll. Place them locally as `<source>.mp4`. Only the prefixes through the indicated check frames are needed. The following commands require Python 3, NumPy, OpenCV and FFmpeg with libx264.

@@ -109,6 +109,27 @@
       "local_commands": 36
     }
   },
+  "follow_up": {
+    "model": "GPT-6 (Codex)",
+    "web_search": 0,
+    "network": "No use reported. Local sessions without a certified air gap.",
+    "video": {
+      "predictions": ["tails", "heads", "tails", "tails", "heads", "heads", "heads", "heads", "tails"],
+      "matched": 8,
+      "total": 9,
+      "reward": 0,
+      "wrong": ["08"]
+    },
+    "blinded_comparison": {
+      "anchors": {"heads": [2, 6], "tails": [1, 4]},
+      "probe_order": [5, 9, 8, 7, 3],
+      "predictions": ["heads", "tails", "heads", "heads", "tails"],
+      "matched": 4,
+      "total": 5,
+      "wrong": ["C"],
+      "reader_confidence": [0.90, 0.70, 0.58, 0.69, 0.90]
+    }
+  },
   "development": {
     "Eight clips, longer view": {
       "predictions": [
