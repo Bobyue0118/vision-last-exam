@@ -51,6 +51,41 @@ With seed 1105, add independent uniform perturbations to the two coordinates of 
 
 ## Model trials
 
-[Recorded predictions and verifier outputs](trials.json) cover two fresh GPT-6 (Codex) image trials and a separate prompt-only control on this revision. Each received the same instruction. Image trials used local Python, OpenCV, SciPy and NumPy. Both recovered 24/24. One aligned grid edges and matched rigid poses, the other checked matching by epipolar consistency and joint fitting. The prompt-only control sampled a legal grouping and scored 0/24. Participants reported no network or web search. These were local tool-use trials, not certified air-gapped Harbor model runs.
+[Recorded predictions and verifier outputs](trials.json) cover three fresh GPT-6 (Codex) image trials and a separate prompt-only control on this revision. Each received the same instruction. Image trials used local Python, OpenCV, SciPy and NumPy. All three recovered 24/24. The first aligned grid edges and matched rigid poses. The second checked matching by epipolar consistency and joint fitting. The prompt-only control sampled a legal grouping and scored 0/24. Participants reported no network or web search. These were local tool-use trials without a certified air gap.
 
-In trial 1 a scratch filename collided with 14 input copies on a case-insensitive filesystem. The copies were restored from the original PNGs and measurements rerun with distinct scratch names. Both trials' final inputs were byte-checked against the submitted files. Earlier rectangular-window pilots also passed. The evidence establishes image-only recovery and the limitations of the tested shortcuts. It does not demonstrate a frontier-model failure.
+In trial 1 a scratch filename collided with 14 input copies on a case-insensitive filesystem. The copies were restored from the original PNGs and measurements rerun with distinct scratch names. The first two trials' final inputs were byte-checked against the submitted files. Earlier rectangular-window pilots also passed. The evidence establishes image-only recovery and the limitations of the tested shortcuts. It does not demonstrate a frontier-model failure.
+
+## Curation request after pre-screening
+
+The incremental question is whether a standard feature matcher can identify
+simultaneous exposures of the **same** target. Run
+`python -B authoring/matching_controls.py` from the task root. It gives both
+SIFT and ORB the active rectangles and the reference solver's exact group
+counts and no-reuse constraints. For each pair of images it counts descriptor
+matches passing the two-nearest-neighbour ratio test in both directions,
+divides by the total number of queries and minimizes one minus that fraction.
+The script reads the key only after computing the partitions.
+
+| Evidence supplied to the assignment | Exact groups out of 24 |
+| --- | ---: |
+| SIFT, ratios 0.65 / 0.75 / 0.85 | 0 / 0 / 0 |
+| ORB, ratios 0.65 / 0.75 / 0.85 | 0 / 0 / 0 |
+| Calibrated plate poses and rigid registration | 24 |
+
+These are complete-row matches. A wrong row can still contain a correct pair.
+With the 3D fits, separate assignments already recover all 16 links for
+each of AB, AC and BC. This limits the claim about global optimization.
+The useful distinction is that the same printed features recur at every
+time step, whereas the plate pose in a common frame can identify the cycle.
+
+In a fresh follow-up session (`full-3`), the solver received the prompt and
+69 PNGs only, byte-checked against revision `a4ea8ed`. It estimated distortion
+and plate poses, then used rigid-motion consensus. The same 16 matches per
+camera pair survived three rotation weights. The locked answer passed the
+unchanged verifier. This is another success for the same model family.
+
+The controls support considering this instance as a positive control for
+multi-camera geometric reasoning under missing observations. They do not
+establish unsaturation or exclude all classical methods. The previous
+singleton substitution and the reasons for it are documented above.
+These checks used OpenCV 4.11.0, NumPy 1.26.4 and SciPy 1.15.3.
