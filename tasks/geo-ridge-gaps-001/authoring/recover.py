@@ -25,6 +25,10 @@ def profile(assets, site, bias, step, east=0., north=0.):
 def locate(image, profile, threshold, scale):
     gray = np.asarray(Image.open(image).convert("L"), dtype=float)
     ridge = median_filter((gaussian_filter(gray, 2.) < threshold).argmax(axis=0), 5)
+    return fit_trace(ridge, profile, scale)
+
+
+def fit_trace(ridge, profile, scale):
     x = np.arange(len(ridge)) - (len(ridge) - 1)/2
     angles = np.arange(150., 200.01, .05)
     prediction = -scale * np.interp(angles[:, None] + x / scale, *profile)

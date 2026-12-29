@@ -16,6 +16,16 @@
       "offsets_within_tolerance": 5
     }
   },
+  "trial_2": {
+    "model": "GPT-6 (Codex)",
+    "web_search": 0,
+    "prediction": {"site": 23, "offsets": [-703, -1295, 779, 346, -346]},
+    "result": {"reward": 1, "site_correct": true, "offsets_within_tolerance": 5}
+  },
+  "metadata_only": {
+    "prediction": {"site": 25, "offsets": [580, 1160, 1740, 2320, 2900]},
+    "result": {"reward": 0, "site_correct": false, "offsets_within_tolerance": 0}
+  },
   "prompt": {
     "prediction": {
       "site": 17,

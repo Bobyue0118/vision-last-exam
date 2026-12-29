@@ -48,4 +48,41 @@ The shifts keep the nominal observer height fixed. These checks cover this recor
 
 Fresh GPT-6 (Codex) sessions attempted the same final question separately. The full trial received the seven images and site list. The text control received the instruction alone. Both reported zero searches and no network use in the restricted local environment. This was not a certified air-gapped Harbor run. Neither received source files, crop bounds, grader or solution.
 
-The full trial fitted terrain profiles across all 28 sites and checked sensitivity to angular scale and tilt. It found the correct camera site and obtained absolute horizontal errors of 2, 7, 5, 16 and 5 pixels, reward 1. The text control missed the site and all five offsets, reward 0. Predictions are in trials.json. An earlier, easier pilot with the site supplied also passed. One success leaves saturation across other models unmeasured.
+The full trial fitted terrain profiles across all 28 sites and checked sensitivity to angular scale and tilt. It found the correct camera site and obtained absolute horizontal errors of 2, 7, 5, 16 and 5 pixels, reward 1. The text control missed the site and all five offsets, reward 0. Predictions are in trials.json. An earlier, easier pilot with the site supplied also passed. The follow-up below uses the same model family.
+
+## Curation request after pre-screening
+
+Can a solver recover the camera site while still putting the strips in
+the wrong places? Run `python -B authoring/controls.py` from the task root.
+Both image runs use the same terrain rays, bearing search, tilt correction,
+site pooling and 48 px tolerance. Only the image trace changes. The edge
+control takes the strongest downward brightness drop in each smoothed
+column. The reference follows the first crossing into the dark foreground.
+The key is read after the image fits. The no-image control uses the site
+nearest the coordinate centroid and evenly spaced bearings in filename order.
+
+| Input or trace | Correct site | Offsets within tolerance | Absolute errors in A–E order (px) |
+| --- | --- | ---: | --- |
+| Prompt and site list only | No | 0/5 | See [prediction](trials.json) |
+| Strongest edge | Yes | 3/5 | 13, 19, 29, 1833, 661 |
+| Foreground ridge | Yes | 5/5 | 13, 19, 15, 3, 9 |
+
+On their own, only three of six foreground traces choose the correct
+site. Leaving out any one fragment still gives the correct pooled site.
+The edge control also finds that site, yet its D and E bearings put both
+fragments on the wrong side of the reference. This is an error in which
+terrain feature is matched, far outside the grading tolerance.
+
+A second fresh GPT-6 (Codex) session received only the prompt, seven PNGs
+and site list, byte-checked against revision `8859e4c`. It used foreground
+traces, terrain projection and a shared tilt and scale fit. It reported no
+web or network use. This was a local tool-use trial without a certified air
+gap. Its locked answer passed the unchanged verifier with the correct site
+and errors of 0, 6, 16, 12 and 2 px. Both visual trials succeeded. The edge
+control measures the effect of feature selection separately.
+
+The reason to consider the solved instance is the measurable separation
+between recognizing a location and restoring signed spacing across gaps.
+The independent GPS and native crop records score these two operations
+separately. The results do not establish difficulty across model families.
+The controls used NumPy 1.26.4, SciPy 1.15.3 and Pillow 12.2.0.
