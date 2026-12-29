@@ -1,4 +1,4 @@
-"""Score an ordered sequence of binary decisions. No partial credit."""
+"""Score exact replay timelines and the associated first-contact decisions."""
 
 import argparse
 import json
@@ -14,7 +14,7 @@ def unique_object(pairs):
     return result
 
 
-def grade(path: Path, expected: list[str]) -> dict:
+def grade(path: Path, expected: list[dict]) -> dict:
     total = len(expected)
     report: dict[str, object] = {
         "valid_format": False,
@@ -24,20 +24,34 @@ def grade(path: Path, expected: list[str]) -> dict:
     }
     try:
         data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
-        if not isinstance(data, dict) or set(data) != {"predictions"}:
-            raise ValueError("expected a single predictions field")
-        labels = data["predictions"]
-        if not isinstance(labels, list) or len(labels) != total:
-            raise ValueError(f"expected an array of {total} decisions")
-        if any(label not in ("in", "out") for label in labels):
-            raise ValueError("invalid decision")
+        if not isinstance(data, dict) or set(data) != {"replays"}:
+            raise ValueError("expected a single replays field")
+        rows = data["replays"]
+        if not isinstance(rows, list) or len(rows) != total:
+            raise ValueError(f"expected an array of {total} replays")
+        used = set()
+        for row in rows:
+            if not isinstance(row, dict) or set(row) != {"frames", "call"}:
+                raise ValueError("each replay needs frames and call")
+            if row["call"] not in ("in", "out"):
+                raise ValueError("invalid decision")
+            frames = row["frames"]
+            if not isinstance(frames, list) or len(frames) != 10:
+                raise ValueError("expected ten view numbers")
+            for number in frames:
+                if type(number) is not int or not 1 <= number <= 100 or number in used:
+                    raise ValueError("expected each integer 1 through 100 exactly once")
+                used.add(number)
     except (OSError, ValueError, RecursionError) as error:
         report["error"] = str(error)
         return report
 
-    correct = [actual == target for actual, target in zip(labels, expected)]
+    correct = [row == target for row, target in zip(rows, expected)]
     report.update(
         valid_format=True,
+        placements=sum(a == b for row, ref in zip(rows, expected)
+                       for a, b in zip(row["frames"], ref["frames"])),
+        calls=sum(row["call"] == ref["call"] for row, ref in zip(rows, expected)),
         per_clip_correct=correct,
         matched=sum(correct),
         continuous_score=sum(correct) / total,
@@ -51,7 +65,7 @@ def main() -> None:
     for option in ("gt", "pred", "reward", "report"):
         parser.add_argument(f"--{option}", required=True, type=Path)
     args = parser.parse_args()
-    expected = json.loads(args.gt.read_text(encoding="utf-8"))["predictions"]
+    expected = json.loads(args.gt.read_text(encoding="utf-8"))["replays"]
     report = grade(args.pred, expected)
     args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     args.reward.write_text(f"{report['reward']}\n", encoding="utf-8")

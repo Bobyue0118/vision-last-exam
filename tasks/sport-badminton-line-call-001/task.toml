@@ -6,14 +6,14 @@ artifacts = [
 
 [task]
 name = "vle/sport-badminton-line-call-001"
-version = "0.1.0"
-description = "Judge 10 badminton landings at first floor contact in BWF singles and doubles"
-keywords = ["vle", "superhuman-vision", "sport", "badminton", "line-call", "shuttle-tracking"]
+version = "0.2.0"
+description = "Reassemble 100 untimed boundary views into ten badminton replays and judge each landing"
+keywords = ["vle", "superhuman-vision", "sport", "badminton", "line-call", "temporal-ordering"]
 
 [metadata]
 benchmark = "Vision's Last Exam (VLE)"
 domain = "D07 Competitive Sports"
-capability = "I. Micro-Perception"
+capability = "II. Hyper-Capacity"
 modality = "silent_video"
 source_platform = "bilibili"
 source_id = "BV15W41187DL, BV18p4y1H73D"
@@ -22,8 +22,8 @@ face_policy = "public_broadcast_exception"
 audio_removed = true
 video_resolution = "616x442"
 video_fps = 30
-video_duration_sec = 18.0
-reward_rule = "1 iff all 10 labels match in order, otherwise 0. Per-clip accuracy is diagnostic only."
+video_duration_sec = 17.333333
+reward_rule = "1 iff all 100 view numbers are assigned to the correct rally in chronological order and all ten landing calls match. Otherwise 0."
 
 [agent]
 timeout_sec = 7200
