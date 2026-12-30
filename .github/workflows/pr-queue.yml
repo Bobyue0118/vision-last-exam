@@ -32,7 +32,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: pr-queue-${{ github.event.inputs.pr_number || github.event.workflow_run.head_sha }}
+  # `ci` runs carry the PR's own head_sha; bridge runs execute against `main`'s head_sha, so
+  # key bridge runs by workflow_run.id to prevent unrelated PR events (or Copilot auto-requests)
+  # from evicting a queued `ready_for_review` AI pre-screen run.
+  group: pr-queue-${{ github.event.inputs.pr_number || (github.event.workflow_run.name == 'ci' && github.event.workflow_run.head_sha || github.event.workflow_run.id) }}
   cancel-in-progress: false
 
 jobs:
@@ -151,16 +154,25 @@ jobs:
             fi
           fi
 
-          if ! python3 scripts/ai_prescreen_pr.py "${ARGS[@]}" --check-eligible; then
-            echo "PR is not eligible for automated AI pre-screen; proceeding to queue routing."
+          ELIG_OUT=""
+          if ! ELIG_OUT=$(python3 scripts/ai_prescreen_pr.py "${ARGS[@]}" --check-eligible 2>&1); then
+            echo "$ELIG_OUT"
+            if echo "$ELIG_OUT" | grep -q "(PR is a draft)"; then
+              echo "SKIP_ROUTE_DRAFT=1" >> "$GITHUB_ENV"
+              echo "Deferring queue routing for draft PR so ready_for_review runs AI pre-screen first."
+            else
+              echo "PR is not eligible for automated AI pre-screen; proceeding to queue routing."
+            fi
             exit 0
           fi
+          echo "$ELIG_OUT"
 
           sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg || true
           python3 scripts/ai_prescreen_pr.py "${ARGS[@]}" --apply || \
             echo "::warning::Automated AI pre-screen failed open; proceeding to human reviewer routing."
 
       - name: Route PR queue state & reviewer
+        if: env.SKIP_ROUTE_DRAFT != '1'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
