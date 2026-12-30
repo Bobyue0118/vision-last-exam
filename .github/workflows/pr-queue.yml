@@ -125,7 +125,7 @@ jobs:
             exit 0
           fi
 
-          ARGS=(--repo "$REPO")
+          ARGS=(--repo "$REPO" --include-fixes)
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             ARGS+=(--prs "$TARGET_PR")
           elif [ "$WF_NAME" = "PR Event Bridge" ]; then
