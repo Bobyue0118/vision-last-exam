@@ -25,7 +25,7 @@ Read [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) ([中文](docs/CONTRIBUTING_zh
 
 ## Scope, Titles & Required Commands
 
-- New task (`1 PR = 1 Task`): touch only one `tasks/<domain>-<slug>-<nnn>/` folder. Title: `[Task] <task-id>: <short summary>`. Open against `main` by default (`main` stays frozen at `v0.1.1`; approved tasks and fixes auto-retarget and merge into `v0.2`).
+- New task (`1 PR = 1 Task`): touch only one `tasks/<domain>-<slug>-<nnn>/` folder. Title: `[Task] <task-id>: <short summary>`. Open against `main` by default (`main` stays frozen at `v0.1.1`; `2 / 2`-approved new tasks stay open in the `v0.2-candidate` evaluation pool without early merging, while `1 / 1`-approved `task-fix` PRs auto-retarget and merge into `v0.2-candidates`).
 - Existing task fix (`task-fix`): touch only existing `v0.1` task folders (no mixed new tasks or outer repo files). Title: `[Fix] <scope>: <short summary>`. Never modify frozen `v0.1` media or ground truth in a PR (file a `design-todo` Issue instead).
 - Infra / docs (`infra`): touch no `tasks/` files. Title: `[Infra] <short summary>`.
 - Media `> 30 MiB` (never commit `> 30 MiB` to Git or use Git LFS):

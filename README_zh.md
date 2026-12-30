@@ -33,12 +33,12 @@
 
 > [!IMPORTANT]
 > **`v0.2` 公开征题与 Paper 共同作者截止提醒（2027 年 1 月 10 日 12:00 UTC+8）：**
-> 仓库现面向社区开放 `v0.2` 新任务投稿！截止时间前提交、通过 `2 / 2` 审题**并最终入选正式发布版本（合入 `main` 发布 `v0.2.0`）**的高质量贡献可计入 **Paper 共同作者署名**（累计 `>= 3.0` 分，或通过领域审题 / 核心基建路径）。**特别说明：`v0.2` 仅为活跃开发版 / 预发布候选分支，PR 合入 `v0.2` 不等于直接入选正式发布版本或自动获得署名积分**；最终收录将在全量前沿模型评测与发版终审精选后确定。详见 [参与贡献](#参与贡献)、[投稿与署名指南](docs/CONTRIBUTING_zh.md) 及 [题目设计标准](docs/TASK_DESIGN_zh.md)。
+> 仓库现面向社区开放 `v0.2` 新任务投稿！截止时间前提交、通过 `2 / 2` 审题**并最终入选正式发布版本（合入 `main` 发布 `v0.2.0`）**的高质量贡献可计入 **Paper 共同作者署名**（累计 `>= 3.0` 分，或通过领域审题 / 核心基建路径）。**特别说明：新题通过 `2 / 2` 审题后将保持 Open 状态并标记为 [`v0.2-candidate`](https://github.com/vision-last-exam/vision-last-exam/pulls?q=is%3Apr+is%3Aopen+label%3Av0.2-candidate) 候选池（不提前 Merge），`v0.2-candidates` 亦仅为预发布暂存分支——进入候选池不等于直接入选正式版或自动获得署名积分**；最终收录将在全量前沿模型评测与发版终审精选后确定。详见 [参与贡献](#参与贡献)、[投稿与署名指南](docs/CONTRIBUTING_zh.md) 及 [题目设计标准](docs/TASK_DESIGN_zh.md)。
 
 ## 最新动态
 
-- **`[2026-12-28]`** 发布冻结基线预发布版 [`v0.1.1`](https://github.com/vision-last-exam/vision-last-exam/releases/tag/v0.1.1)——`main` 保持 122 题冻结以确保早期评测结果可复现（已知早期 bug 均在 `v0.2` 中持续修复）。
-- **`[2026-12-28]`** 开启活跃开发版分支 [`v0.2`](https://github.com/vision-last-exam/vision-last-exam/tree/v0.2)——通过审题的社区新题与 `task-fix` 修复均先合入 `v0.2` 作为预发布候选池；正式发版（`main` / `v0.2.0`）将在全量前沿模型评测与终审精选后统一收录。
+- **`[2026-12-30]`** 升级 `v0.2` 候选池机制——通过 `2 / 2` 审题的社区新题不再提前 Merge，而是保持 Open 进入 [`v0.2-candidate` 候选池](https://github.com/vision-last-exam/vision-last-exam/pulls?q=is%3Apr+is%3Aopen+label%3Av0.2-candidate)；暂存分支已更名为 [`v0.2-candidates`](https://github.com/vision-last-exam/vision-last-exam/tree/v0.2-candidates) 承接老题修复与预发布暂存。
+- **`[2026-12-28]`** 发布冻结基线预发布版 [`v0.1.1`](https://github.com/vision-last-exam/vision-last-exam/releases/tag/v0.1.1)——`main` 保持 122 题冻结以确保早期评测结果可复现（已知早期 bug 均在 `v0.2-candidates` 中持续修复）。
 - **`[2026-12-23]`** 正式开源 **Vision's Last Exam (`v0.1`)**，发布 122 道 Harbor 1.4 任务及 10 个前沿模型的 [实时榜单](https://vision-last-exam.github.io/leaderboard/) 评测结果。
 
 ## 主榜评测结果
@@ -137,7 +137,7 @@ harbor run -p tasks/med-brain-mri-tumor-001 --agent nop      # 必须得 0.0
 harbor run -p tasks/ --agent oracle -n 4
 ```
 
-- **版本分支说明：** 复现冻结的 122 题 `v0.1` 榜单请使用默认 `main` 分支（或 tag [`v0.1.1`](https://github.com/vision-last-exam/vision-last-exam/releases/tag/v0.1.1)）；体验最新已合入的 bug 修复与社区新题请切换至 `git checkout v0.2`。
+- **版本分支说明：** 复现冻结的 122 题 `v0.1` 榜单请使用默认 `main` 分支（或 tag [`v0.1.1`](https://github.com/vision-last-exam/vision-last-exam/releases/tag/v0.1.1)）；体验最新已合入的 `task-fix` 修复与暂存候选题请切换至 `git checkout v0.2-candidates`（社区新题通过审题后保持 Open 挂 [`v0.2-candidate`](https://github.com/vision-last-exam/vision-last-exam/pulls?q=is%3Apr+is%3Aopen+label%3Av0.2-candidate) 标签）。
 - **严格二值主榜评分：** 所有任务向 `/logs/verifier/reward.txt` 输出离散 `0` 或 `1`（匹配、分类、排序与多子项任务均执行全匹配判分），详细连续指标与误差写入 `/logs/verifier/report.json`。
 - **严格断网评测：** `task.toml` 保持 `network_mode = "public"` 以兼容 Harbor / OpenSandbox 调度；实际评测在严格网络隔离（`egress-profile: inference-only` 或 Docker `--internal`）下执行，禁用联网搜索与抓取工具。
 - **大文件媒体托管（`> 30 MiB`）：** 超过 `30 MiB` 的新任务通过 `scripts/stage_large_assets.py` 托管至 Hugging Face（[`vision-last-exam/vle-assets`](https://huggingface.co/datasets/vision-last-exam/vle-assets)），并在镜像构建阶段执行 SHA-256 校验。
@@ -319,7 +319,7 @@ harbor run -p tasks/ --agent oracle -n 4
 ### 共同作者与公开署名规则
 
 > [!IMPORTANT]
-> **合入 `v0.2` 仅代表进入开发版候选池：** `v0.2` 分支仅为开发版 / 预发布候选分支，**不等于正式发布版本**。任务积分与 Paper 共同作者资格**仅在题目通过全量前沿模型评测、领域均衡筛选与发版终审，最终合入 `main` 并纳入正式发布版本（Official Release `v0.2.0`）后生效**。合入 `v0.2` 后的任务若在全量评测中暴露模型饱和、评测捷径或质量未达发版标准，仍可能在正式发版前暂缓或移出。
+> **进入 `v0.2-candidate` 候选池 / `v0.2-candidates` 分支仅代表预发布候选：** Open 的 [`v0.2-candidate`](https://github.com/vision-last-exam/vision-last-exam/pulls?q=is%3Apr+is%3Aopen+label%3Av0.2-candidate) 候选池与 `v0.2-candidates` 暂存分支均**不等于正式发布版本**。任务积分与 Paper 共同作者资格**仅在题目通过全量前沿模型评测、领域均衡筛选与发版终审，最终合入 `main` 并纳入正式发布版本（Official Release `v0.2.0`）后生效**。候选任务若在全量评测中暴露模型饱和、评测捷径或质量未达发版标准，仍可能在正式发版前暂缓或移出。
 
 - **Paper 署名截止时间：** **2027 年 1 月 10 日 12:00（北京时间 / UTC+8）前提交**、通过审核合入 `main` 并最终入选正式发布版本的高质量贡献，可计入本次 Paper 署名统计（不接受卡点占坑草稿）。
 - **Paper 共同作者资格（满足任一路径）：**
@@ -330,8 +330,8 @@ harbor run -p tasks/ --agent oracle -n 4
 
 ### 参与方式与规范文档
 
-- **提交新任务（`[Task]`）：** 默认提向 `main` 并遵循 `1 PR = 1 Task`，满足 4 大题目设计标准（定位与原创性、超人难度与主流前沿模型自测、闭合 `Solvability Reason`、防作弊与严谨判分）；通过 `2 / 2` 审题的新题（含 `Strong Accept` 与保留 `v0.2-borderline` 标签的候选池题目）均自动切基线并先合入活跃的 `v0.2` 预发布分支，统一参与全量前沿模型评测后，按实测表现与领域平衡择优进入 `v0.2.0` 正式版（`main`）（详见 [docs/CONTRIBUTING_zh.md §4](docs/CONTRIBUTING_zh.md)）。
-- **修复现有任务（`[Fix]`）：** 不改冻结 `v0.1` 素材与真值的同类机械修复打包为单个 PR（`main` 保持 `v0.1.1` 冻结，满 2 票后自动切基线并合入 `v0.2`）；涉及可解性、标定或重做的建议请通过 [Issue](https://github.com/vision-last-exam/vision-last-exam/issues/new/choose) 归入 `v0.2`。
+- **提交新任务（`[Task]`）：** 默认提向 `main` 并遵循 `1 PR = 1 Task`，满足 4 大题目设计标准（定位与原创性、超人难度与主流前沿模型自测、闭合 `Solvability Reason`、防作弊与严谨判分）；通过 `2 / 2` 审题的新题保持 **Open** 状态并自动标记 [`v0.2-candidate`](https://github.com/vision-last-exam/vision-last-exam/pulls?q=is%3Apr+is%3Aopen+label%3Av0.2-candidate)（含边缘项时保留 `v0.2-borderline`，不提前 Merge），统一参与全量前沿模型评测后，按实测表现与领域平衡择优正式合入 `main`（`v0.2.0`）（详见 [docs/CONTRIBUTING_zh.md §4](docs/CONTRIBUTING_zh.md)）。
+- **修复现有任务（`[Fix]`）：** 不改冻结 `v0.1` 素材与真值的同类机械修复打包为单个 PR（`main` 保持 `v0.1.1` 冻结，通过 `1 / 1` 审批后自动切基线并合入 `v0.2-candidates`）；涉及可解性、标定或重做的建议请通过 [Issue](https://github.com/vision-last-exam/vision-last-exam/issues/new/choose) 登记并归入 `v0.2` 评估。
 - **详细文档：** [提交流程、工程规范与完整署名细则](docs/CONTRIBUTING_zh.md)（[English](docs/CONTRIBUTING.md)） · [题目设计与验收标准](docs/TASK_DESIGN_zh.md)（[English](docs/TASK_DESIGN.md)） · [编程 Agent 规范](AGENTS.md)
 
 ## 作者与贡献者
