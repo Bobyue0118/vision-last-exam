@@ -1,0 +1,41 @@
+{
+  "task_id": "art-string-figure-001",
+  "evaluation_setting": "airgapped agent harness (web_search=0, no network, local Python/OpenCV/FFmpeg/PIL enabled; isolated workspace with instruction.md and 28 media assets only)",
+  "runs": [
+    {
+      "model": "gpt-6.3-astra",
+      "effort": "xhigh",
+      "run_id": "mine-1e4bb041",
+      "exit_code": 0,
+      "reward": 0,
+      "correct": 0,
+      "total": 10,
+      "accuracy": 0.0,
+      "is_injective": true,
+      "error": null,
+      "predictions": {
+        "clip_01": "figure_L",
+        "clip_02": "figure_O",
+        "clip_03": "figure_D",
+        "clip_04": "figure_Q",
+        "clip_05": "figure_B",
+        "clip_06": "figure_J",
+        "clip_07": "figure_M",
+        "clip_08": "figure_F",
+        "clip_09": "figure_C",
+        "clip_10": "figure_G"
+      },
+      "failure_attribution": "Zero schema, injection, or timeout errors. Scored 0/10 (0.0%, reward=0): five misses fell for unused same-creator decoys (clip_02->O, clip_03->D, clip_06->J, clip_07->M, clip_08->F) and five were cross-cluster topology mismatches (clip_01->L, clip_04->Q, clip_05->B, clip_09->C, clip_10->G), confirming sequential 1D closed-loop crossing tracking and collapsed-to-taut planar equilibrium inversion is the bottleneck."
+    }
+  ],
+  "non_visual_and_cv_baselines": {
+    "prompt_only_alphabetical": {"correct": 0, "total": 10, "reward": 0},
+    "classical_cv_hungarian_12_methods": {
+      "max_correct": 2,
+      "mean_accuracy": 0.058,
+      "total": 10,
+      "reward": 0,
+      "note": "Luminance, 32-bin hist, radial 2D FFT, Sobel orientation, string projection, Hu moments, 2D NCC, and ORB all score 0-2/10 (6/12 score 0/10, all reward=0)."
+    }
+  }
+}
