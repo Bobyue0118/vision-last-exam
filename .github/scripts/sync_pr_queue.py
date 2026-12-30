@@ -157,6 +157,24 @@ def merge_maintainers() -> list[str]:
     return out
 
 
+def reviewer_max_workloads(cfg: dict | None = None) -> dict[str, int]:
+    """Return optional per-reviewer cumulative workload caps keyed by lowercase login."""
+    data = load_reviewer_config() if cfg is None else cfg
+    caps: dict[str, int] = {}
+    raw_caps = data.get("max_workload") or {}
+    if not isinstance(raw_caps, dict):
+        return caps
+    for login, raw_cap in raw_caps.items():
+        key = str(login).strip().lower()
+        if not key or isinstance(raw_cap, bool):
+            continue
+        try:
+            caps[key] = max(0, int(raw_cap))
+        except (TypeError, ValueError):
+            continue
+    return caps
+
+
 def request_single_reviewer(repo: str, pr_number: int, rev: str, dry_run: bool = False) -> bool:
     """Request one reviewer via REST API and verify GitHub actually added them."""
     if dry_run:
@@ -396,6 +414,7 @@ def pick_reviewers(
     base_pool = cat_pool if cat_pool else list(cfg.get("default") or [])
     domain_pool = list(cfg.get("domains", {}).get(prefix) or [])
     raw_pool: list[str] = domain_pool + base_pool
+    caps = reviewer_max_workloads(cfg)
     excluded = {pr_author.lower()} | {u.lower() for u in (exclude or set())}
     candidates: list[str] = []
     seen: set[str] = set()
@@ -403,6 +422,10 @@ def pick_reviewers(
         low = str(u).strip().lower()
         if not low or low in excluded or low in seen:
             continue
+        if low in caps:
+            # Fail closed when workload data for this reviewer is unavailable so capped reviewers cannot be over-assigned.
+            if not workloads or low not in workloads or workloads[low] >= caps[low]:
+                continue
         seen.add(low)
         candidates.append(str(u).strip())
     if not candidates:

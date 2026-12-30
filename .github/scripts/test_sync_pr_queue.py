@@ -927,6 +927,56 @@ class QueueWorkflowTests(unittest.TestCase):
         finally:
             mod.load_reviewer_config = orig_cfg
 
+    def test_pick_reviewers_respects_max_workload_cap_and_fails_closed_without_workloads(self):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("_spq_cap", ROOT / ".github" / "scripts" / "sync_pr_queue.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        orig_cfg = mod.load_reviewer_config
+        try:
+            mod.load_reviewer_config = lambda: {
+                "categories": {"new-task": ["rev_capped", "rev_a", "rev_b"]},
+                "max_workload": {"rev_capped": 12},
+                "domains": {},
+            }
+            # Below cap (11 < 12): capped reviewer is eligible and chosen first.
+            picked_under = mod.pick_reviewers(
+                "phys-demo-001",
+                pr_author="someone",
+                pr_number=1001,
+                count=1,
+                category="new-task",
+                workloads={"rev_capped": 11, "rev_a": 40, "rev_b": 50},
+            )
+            self.assertEqual(picked_under, ["rev_capped"])
+
+            # At cap (12 >= 12): capped reviewer is skipped in favor of uncapped lowest-load reviewer.
+            picked_at_cap = mod.pick_reviewers(
+                "phys-demo-001",
+                pr_author="someone",
+                pr_number=1001,
+                count=2,
+                category="new-task",
+                workloads={"rev_capped": 12, "rev_a": 40, "rev_b": 50},
+            )
+            self.assertEqual(picked_at_cap, ["rev_a", "rev_b"])
+
+            # Unavailable or missing workload entry: capped reviewer fails closed (never over-assigned).
+            for wl in ({}, {"rev_a": 40, "rev_b": 50}):
+                picked_offline = mod.pick_reviewers(
+                    "phys-demo-001",
+                    pr_author="someone",
+                    pr_number=1001,
+                    count=3,
+                    category="new-task",
+                    workloads=wl,
+                )
+                self.assertNotIn("rev_capped", picked_offline)
+                self.assertEqual(set(picked_offline), {"rev_a", "rev_b"})
+        finally:
+            mod.load_reviewer_config = orig_cfg
+
     def test_ready_to_merge_retargets_base_from_main_to_v02(self):
         # 1. PR targeting main retargets automatically to v0.2 once ready-to-merge.
         m1 = self.execute(
