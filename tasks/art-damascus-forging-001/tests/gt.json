@@ -1,0 +1,152 @@
+{
+  "task_id": "art-damascus-forging-001",
+  "matches": {
+    "clip_01": "patch_K",
+    "clip_02": "patch_E",
+    "clip_03": "patch_N",
+    "clip_04": "patch_B",
+    "clip_05": "patch_Q",
+    "clip_06": "patch_H",
+    "clip_07": "patch_C",
+    "clip_08": "patch_P",
+    "clip_09": "patch_G",
+    "clip_10": "patch_L"
+  },
+  "valid_patches": [
+    "patch_A", "patch_B", "patch_C", "patch_D", "patch_E", "patch_F",
+    "patch_G", "patch_H", "patch_I", "patch_J", "patch_K", "patch_L",
+    "patch_M", "patch_N", "patch_O", "patch_P", "patch_Q", "patch_R"
+  ],
+  "clips": {
+    "clip_01": {
+      "answer": "patch_K",
+      "cluster": "A_mosaic",
+      "video_id": "4rE_GrJhCrs",
+      "source_url": "https://www.youtube.com/watch?v=4rE_GrJhCrs",
+      "creator": "@TyrellKnifeworks",
+      "source_segments_sec": [[33.0, 50.0, 5.5], [86.0, 99.0, 5.5], [114.0, 195.0, 15.0], [232.0, 353.0, 21.0], [372.0, 485.0, 17.5]],
+      "reveal_sec": 1058.0,
+      "crop_box": [730, 470, -17.5, 580, 290],
+      "geometry": "Flat stack -> 4-bar 2x2 restack -> 45-deg V-die -> 45-deg diagonal tiles alternately flipped -> flat (coarse basketweave).",
+      "proof_file": "clip_01_reveal.jpg"
+    },
+    "clip_02": {
+      "answer": "patch_E",
+      "cluster": "C_feather",
+      "video_id": "ha0zVVCXpYU",
+      "source_url": "https://www.youtube.com/watch?v=ha0zVVCXpYU",
+      "creator": "@TyrellKnifeworks",
+      "source_segments_sec": [[42.0, 68.0, 16.0], [82.0, 121.0, 18.0], [176.0, 226.0, 15.0], [252.0, 318.0, 21.0], [346.0, 378.0, 10.0], [408.0, 492.0, 16.0], [505.0, 745.0, 42.0]],
+      "reveal_sec": 1600.6,
+      "crop_box": [1015, 622, -34.0, 380, 190],
+      "geometry": "Uniform flat stack -> W-crush -> 5-segment stack -> blunt vertical wedge split -> 4-bar clamp & narrow spear draw (bold feather).",
+      "proof_file": "clip_02_reveal.jpg"
+    },
+    "clip_03": {
+      "answer": "patch_N",
+      "cluster": "B_twist",
+      "video_id": "l_H-Sz5qg94",
+      "source_url": "https://www.youtube.com/watch?v=l_H-Sz5qg94",
+      "creator": "@TyrellKnifeworks",
+      "source_segments_sec": [[57.0, 188.0, 26.0], [195.0, 305.0, 20.0], [312.0, 352.0, 8.0], [388.0, 520.0, 24.0]],
+      "reveal_sec": 1614.0,
+      "crop_box": [620, 520, 9.5, 540, 270],
+      "geometry": "Flat stack -> square bar -> tight machine twist -> 4 alternating directly abutting twisted bars -> flat (tight 4-bar Turkish twist).",
+      "proof_file": "clip_03_reveal.jpg"
+    },
+    "clip_04": {
+      "answer": "patch_B",
+      "cluster": "A_mosaic",
+      "video_id": "t1XAbxoybCM",
+      "source_url": "https://www.youtube.com/watch?v=t1XAbxoybCM",
+      "creator": "@TyrellKnifeworks",
+      "source_segments_sec": [[140.0, 245.0, 22.0], [256.0, 355.0, 21.0], [358.0, 412.0, 13.0], [416.0, 476.0, 10.5], [510.0, 536.0, 9.0]],
+      "reveal_sec": 598.6,
+      "crop_box": [1080, 540, 27.0, 560, 280],
+      "geometry": "21-layer stack -> W-crush -> 45-deg V-die diamond -> 2x2 4-bar bundle -> 5 alternating 45-deg bias tiles -> flat (bold explosion mosaic).",
+      "proof_file": "clip_04_reveal.jpg"
+    },
+    "clip_05": {
+      "answer": "patch_Q",
+      "cluster": "C_feather",
+      "video_id": "dzMpgPyXck8",
+      "source_url": "https://www.youtube.com/watch?v=dzMpgPyXck8",
+      "creator": "@TyrellKnifeworks",
+      "source_segments_sec": [[74.0, 88.0, 8.0], [114.0, 152.0, 11.5], [161.5, 169.0, 3.0], [215.0, 229.0, 8.0], [246.0, 267.0, 9.5], [292.0, 333.0, 10.5], [355.0, 422.0, 14.0], [445.0, 595.0, 34.0]],
+      "reveal_sec": 1608.5,
+      "crop_box": [1180, 640, 2.5, 760, 380],
+      "geometry": "Visibly graded thick-to-thin steel stack -> W-crush -> 5-block restack -> blunt vertical wedge split -> rolled flat (gradient feather).",
+      "proof_file": "clip_05_reveal.jpg"
+    },
+    "clip_06": {
+      "answer": "patch_H",
+      "cluster": "A_mosaic",
+      "video_id": "40Y0qssHiIM",
+      "source_url": "https://www.youtube.com/watch?v=40Y0qssHiIM",
+      "creator": "@TyrellKnifeworks",
+      "source_segments_sec": [[49.0, 56.0, 4.5], [86.0, 116.0, 11.0], [165.0, 191.0, 14.0], [201.0, 220.0, 11.0], [252.0, 322.0, 13.0], [338.0, 452.0, 20.0], [468.0, 478.0, 8.0], [487.0, 522.0, 14.0]],
+      "reveal_sec": 1317.5,
+      "crop_box": [770, 545, -14.0, 500, 250],
+      "geometry": "Layered billet -> 1st 2x2 4-way tile stack -> 45-deg V-die -> 2nd 2x2 4-way tile stack -> flat (16-tile starburst mosaic).",
+      "proof_file": "clip_06_reveal.jpg"
+    },
+    "clip_07": {
+      "answer": "patch_C",
+      "cluster": "B_twist",
+      "video_id": "-VTzTqaHSE0",
+      "source_url": "https://www.youtube.com/watch?v=-VTzTqaHSE0",
+      "creator": "@TyrellKnifeworks",
+      "source_segments_sec": [[86.0, 274.0, 45.0], [280.0, 342.0, 19.0], [345.0, 412.0, 16.0], [420.0, 470.0, 12.0], [484.0, 526.0, 10.0], [540.0, 622.0, 24.0]],
+      "reveal_sec": 954.7,
+      "crop_box": [950, 685, 11.5, 520, 260],
+      "geometry": "Layered stack -> 4 bars -> looser manual wrench twist -> 4 twisted bars interleaved with bright 15N20 shim strips -> flat (shimmed 4-bar Turkish twist).",
+      "proof_file": "clip_07_reveal.jpg"
+    },
+    "clip_08": {
+      "answer": "patch_P",
+      "cluster": "A_mosaic",
+      "video_id": "jJ2cB9dWZjg",
+      "source_url": "https://www.youtube.com/watch?v=jJ2cB9dWZjg",
+      "creator": "@TyrellKnifeworks",
+      "source_segments_sec": [[64.0, 168.0, 24.0], [186.0, 280.0, 22.0], [365.0, 488.0, 26.0], [498.0, 585.0, 16.0], [598.0, 642.0, 10.0]],
+      "reveal_sec": 2185.9,
+      "crop_box": [790, 540, -19.5, 540, 270],
+      "geometry": "Flat stack -> W-crush -> unetched 2x2 4-way stack -> 45-deg V-die -> 45-deg diagonal tile row arranged -> flat (concentric diamond-star mosaic).",
+      "proof_file": "clip_08_reveal.jpg"
+    },
+    "clip_09": {
+      "answer": "patch_G",
+      "cluster": "C_feather",
+      "video_id": "RfE24ggfCvk",
+      "source_url": "https://www.youtube.com/watch?v=RfE24ggfCvk",
+      "creator": "@TyrellKnifeworks",
+      "source_segments_sec": [[72.0, 84.0, 6.5], [134.0, 143.0, 5.5], [171.0, 202.0, 9.0], [218.0, 285.0, 22.0], [292.0, 352.0, 18.0], [358.0, 425.0, 13.0], [442.0, 471.0, 14.0], [478.0, 595.0, 28.0]],
+      "reveal_sec": 1547.2,
+      "crop_box": [795, 452, 11.0, 440, 220],
+      "geometry": "Uniform stack -> 4-bar stack -> W-crush -> tall 5-block vertical W-stack -> blunt vertical wedge split -> halves re-welded flat (uniform fine feather).",
+      "proof_file": "clip_09_reveal.jpg"
+    },
+    "clip_10": {
+      "answer": "patch_L",
+      "cluster": "A_mosaic",
+      "video_id": "bBnkP5iNPvw",
+      "source_url": "https://www.youtube.com/watch?v=bBnkP5iNPvw",
+      "creator": "@TyrellKnifeworks",
+      "source_segments_sec": [[120.0, 178.0, 14.0], [308.0, 376.0, 14.0], [433.0, 446.0, 5.0], [498.0, 532.0, 12.0], [606.0, 733.0, 28.0], [798.0, 864.0, 22.0]],
+      "reveal_sec": 906.1,
+      "crop_box": [960, 480, 0.0, 720, 360],
+      "geometry": "High-layer W-billet -> 4-bar cut & 2x2 restack -> 45-deg V-die diamond squaring -> restacked & drawn flat (fine-layer 4-way star mosaic).",
+      "proof_file": "clip_10_reveal.jpg"
+    }
+  },
+  "decoys": {
+    "patch_A": {"cluster": "A_mosaic", "video_id": "VKMeu-f5wDk", "source_url": "https://www.youtube.com/watch?v=VKMeu-f5wDk", "creator": "@TyrellKnifeworks", "reveal_sec": 1739.2, "crop_box": [1140, 465, -21.5, 440, 220]},
+    "patch_D": {"cluster": "C_feather", "video_id": "7BQ2UwHlrZo", "source_url": "https://www.youtube.com/watch?v=7BQ2UwHlrZo", "creator": "@TyrellKnifeworks", "reveal_sec": 1559.5, "crop_box": [935, 505, 24.0, 440, 220]},
+    "patch_F": {"cluster": "B_twist", "video_id": "09NojvTXc_U", "source_url": "https://www.youtube.com/watch?v=09NojvTXc_U", "creator": "@TyrellKnifeworks", "reveal_sec": 642.0, "crop_box": [940, 540, 21.5, 640, 320]},
+    "patch_I": {"cluster": "A_mosaic", "video_id": "E3pFse7Z3Vw", "source_url": "https://www.youtube.com/watch?v=E3pFse7Z3Vw", "creator": "@TyrellKnifeworks", "reveal_sec": 678.7, "crop_box": [910, 560, 16.5, 440, 220]},
+    "patch_J": {"cluster": "B_twist", "video_id": "IHEK3GxENRM", "source_url": "https://www.youtube.com/watch?v=IHEK3GxENRM", "creator": "@TyrellKnifeworks", "reveal_sec": 1183.8, "crop_box": [920, 470, -27.5, 400, 200]},
+    "patch_M": {"cluster": "A_mosaic", "video_id": "_G_cVqPsJt4", "source_url": "https://www.youtube.com/watch?v=_G_cVqPsJt4", "creator": "@TyrellKnifeworks", "reveal_sec": 34.6, "crop_box": [920, 490, -13.0, 700, 350]},
+    "patch_O": {"cluster": "C_feather", "video_id": "urz4GFjn1hw", "source_url": "https://www.youtube.com/watch?v=urz4GFjn1hw", "creator": "@TyrellKnifeworks", "reveal_sec": 793.0, "crop_box": [750, 495, 38.0, 260, 130]},
+    "patch_R": {"cluster": "A_mosaic", "video_id": "MywjmBEbuuc", "source_url": "https://www.youtube.com/watch?v=MywjmBEbuuc", "creator": "@TyrellKnifeworks", "reveal_sec": 1808.0, "crop_box": [960, 540, -45.0, 340, 170]}
+  }
+}
