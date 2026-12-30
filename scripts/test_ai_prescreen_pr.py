@@ -229,19 +229,19 @@ class AiPrescreenTests(unittest.TestCase):
             "suspected_visual_info_loss",
             "missing_frontier_self_eval_or_disclosure",
             "classical_cv_or_screening_concern",
-            "saturated_frontier_eval",
             "routine_static_or_disallowed_pattern",
+            "prompt_verifier_mismatch_or_edge_bug",
+            "visible_leak_or_face_policy_conflict",
             "contrived_output_or_stacking_difficulty",
         }
         expected_substantive_reject = {
             "weak_solvability_reason",
             "missing_or_subjective_gt_provenance",
             "tabular_ml_anchor_solvable",
+            "saturated_frontier_eval",
             "saturated_static_classification_wrapper",
-            "near_saturated_independent_stacking",
-            "prompt_verifier_mismatch_or_edge_bug",
             "shortcut_or_high_random_baseline",
-            "visible_leak_or_face_policy_conflict",
+            "near_saturated_independent_stacking",
         }
         self.assertEqual(ap.BOUNCE_ONLY_CODES, expected_bounce_only)
         self.assertEqual(ap.SUBSTANTIVE_REJECT_CODES, expected_substantive_reject)
@@ -273,7 +273,7 @@ class AiPrescreenTests(unittest.TestCase):
         verdict = {"recommendation": "BOUNCE_FOR_FIX", "provisional_tier": "Reject", "confidence": "high", "actionable_fixes": substantive}
         body, is_bounce = ap.render_prescreen_comment(bundle, verdict)
         self.assertTrue(is_bounce)
-        self.assertIn("closing this PR for now", body)
+        self.assertIn("closing this PR cleanly", body)
         self.assertIn("reopen the PR right away", body)
 
         calls = []
@@ -726,6 +726,48 @@ class AiPrescreenTests(unittest.TestCase):
             "19/20 coupled shuffle steps under all-or-nothing grading with reward=0.",
             "199/200 accuracy with reward=0 from 1 slip.",
             "199/200 across 200 independent items.",
+        ):
+            v = _verdict(blocked_issue)
+            self.assertFalse(ap.should_auto_close_reject(v), blocked_issue)
+            self.assertEqual(ap.select_ai_tier_label(v), "ai:needs-fix", blocked_issue)
+
+    def test_saturated_frontier_eval_guards_full_pass_and_rationale(self):
+        def _verdict(issue_text: str) -> dict:
+            return {
+                "recommendation": "BOUNCE_FOR_FIX",
+                "provisional_tier": "Reject",
+                "confidence": "high",
+                "actionable_fixes": [
+                    {
+                        "code": "saturated_frontier_eval",
+                        "rule_ref": "TASK_DESIGN.md §2.2",
+                        "location": "PR description",
+                        "issue": issue_text,
+                        "how_to_fix": "Redesign around a harder visual bottleneck and open a new PR.",
+                    }
+                ],
+            }
+
+        for ok_issue in (
+            "GPT-6.3 Astra xhigh scored 1/1 (reward = 1) with no rationale explaining visual irreducibility.",
+            "Both independent runs (High 22/22 and xhigh 22/22) passed with reward = 1 and zero failures.",
+            "All 3/3 reported trials solved 128/128 cleanly with reward = 1.0.",
+        ):
+            v = _verdict(ok_issue)
+            self.assertTrue(ap.should_auto_close_reject(v), ok_issue)
+            self.assertEqual(ap.select_ai_tier_label(v), "ai:reject", ok_issue)
+
+        for blocked_issue in (
+            "Single frontier pass (reward = 1), author provides rationale for visual bottleneck.",
+            "Both subtasks passed in one run (reward=1). Author gave credible rationale.",
+            "100% failure rate, no rationale.",
+            "reward=1, one failure, no rationale.",
+            "2/2/2026 review with no rationale.",
+            "reward=1 with 1999/2000 items and no rationale.",
+            "reward=1, zero failures.",
+            "One trial scored reward = 1 and another scored reward = 0 (failed).",
+            "High scored 131/132 while xhigh passed 132/132 with no rationale.",
+            "Model scored 1/2 (50%) across two runs with no rationale.",
         ):
             v = _verdict(blocked_issue)
             self.assertFalse(ap.should_auto_close_reject(v), blocked_issue)
