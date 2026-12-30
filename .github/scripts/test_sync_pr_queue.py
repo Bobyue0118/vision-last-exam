@@ -1510,6 +1510,55 @@ class QueueWorkflowTests(unittest.TestCase):
         )
         self.assertFalse(has_close(m_ext))
 
+    def test_task_fix_category_policy_single_owner_approves_in_one(self):
+        toml_fix_single = (
+            'reviewers_per_pr = 2\n'
+            'initial_reviewers_per_pr = 1\n'
+            'required_approvals = 2\n'
+            'auto_assign_categories = ["task-fix", "new-task"]\n'
+            'default = ["rev1", "rev2"]\n'
+            '[categories]\n'
+            'task-fix = ["bijiaxihh"]\n'
+            'new-task = ["rev1", "rev2"]\n'
+            '[category_policy.task-fix]\n'
+            'reviewers_per_pr = 1\n'
+            'initial_reviewers_per_pr = 1\n'
+            'required_approvals = 1\n'
+        )
+        reg = {"releases": {"v0.1": {"tasks": {TASK: {"git_tree": "1234567"}}}}}
+        # 1. Green CI on task-fix auto-assigns @bijiaxihh alone.
+        m1 = self.execute(
+            event="workflow_run",
+            registry_obj=reg,
+            runs=[ci()],
+            reviewers_toml=toml_fix_single,
+        )
+        self.assert_state(m1, "waiting-on-reviewer", assigned=True)
+        rev_posts = [
+            r for m in m1
+            if m["args"][0] == "api" and m["args"][1].endswith("/requested_reviewers")
+            for r in ((m["payload"] or {}).get("reviewers") or [])
+        ]
+        self.assertEqual(rev_posts, ["bijiaxihh"])
+
+        # 2. Single approval from @bijiaxihh immediately promotes task-fix to ready-to-merge + v0.2-candidates.
+        appr = review("APPROVED", user="bijiaxihh", association="COLLABORATOR", body="LGTM")
+        m2 = self.execute(
+            event="review_bridge",
+            review_state="approved",
+            trigger_reviewer="bijiaxihh",
+            registry_obj=reg,
+            runs=[ci()],
+            reviews=[appr],
+            reviewers_toml=toml_fix_single,
+        )
+        self.assert_state(m2, "ready-to-merge", assigned=False)
+        retargets = [
+            (m["payload"] or {}).get("base") for m in m2
+            if m["args"][0] == "api" and m["args"][1].endswith("/pulls/42") and (m["payload"] or {}).get("base")
+        ]
+        self.assertIn("v0.2-candidates", retargets)
+
 
 if __name__ == "__main__":
     unittest.main()

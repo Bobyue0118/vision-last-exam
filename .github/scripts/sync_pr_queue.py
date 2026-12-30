@@ -156,11 +156,16 @@ def configured_reviewer_logins() -> set[str]:
     return handles
 
 
-def reviewer_policy() -> tuple[int, int, int]:
+def reviewer_policy(category: str | None = None) -> tuple[int, int, int]:
     cfg = load_reviewer_config()
-    per_pr = max(1, int(cfg.get("reviewers_per_pr", 1)))
-    req_approvals = max(1, int(cfg.get("required_approvals", 1)))
-    raw_initial = cfg.get("initial_reviewers_per_pr")
+    cat_overrides = {}
+    if category:
+        raw_cp = cfg.get("category_policy") or {}
+        if isinstance(raw_cp, dict) and isinstance(raw_cp.get(category), dict):
+            cat_overrides = raw_cp[category]
+    per_pr = max(1, int(cat_overrides.get("reviewers_per_pr", cfg.get("reviewers_per_pr", 1))))
+    req_approvals = max(1, int(cat_overrides.get("required_approvals", cfg.get("required_approvals", 1))))
+    raw_initial = cat_overrides.get("initial_reviewers_per_pr", cfg.get("initial_reviewers_per_pr"))
     initial_per_pr = per_pr if raw_initial is None else max(1, min(per_pr, int(raw_initial)))
     return per_pr, req_approvals, initial_per_pr
 
@@ -1243,7 +1248,7 @@ def handle_pr(
         remove_cat = []
     extra_labels = [category_label] if category_label else []
 
-    reviewers_per_pr, required_approvals, initial_reviewers_per_pr = reviewer_policy()
+    reviewers_per_pr, required_approvals, initial_reviewers_per_pr = reviewer_policy(category_label)
     roster = configured_reviewer_logins()
 
     ci_conclusion, ci_run_url = latest_pr_ci(repo, pr)
