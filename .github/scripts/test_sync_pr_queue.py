@@ -304,6 +304,50 @@ class QueueWorkflowTests(unittest.TestCase):
                                                       runs=[ci(sha=OLD_HEAD)], reviews=[review(sha=OLD_HEAD)]), None)
             self.assertTrue(any("--remove-label" in e and prev_lbl in e for e in edits))
 
+    def test_manual_v02_candidate_exits_review_queue_without_2_approvals(self):
+        toml_two = 'reviewers_per_pr = 2\nrequired_approvals = 2\ndefault = ["rev1", "rev2", "rev3"]\n'
+        # 1. Maintainer-applied v0.2-candidate with 1/2 approval stays out of waiting-on-reviewer on reconcile/edit
+        m1 = self.execute(
+            event="pr_bridge",
+            pr_action="edited",
+            reviewers_toml=toml_two,
+            initial_labels=("new-task", "v0.2-borderline"),
+            queue=["v0.2-candidate"],
+            runs=[ci()],
+            reviews=[review("APPROVED", user="rev1")],
+        )
+        edits1 = [x["args"] for x in m1 if x["args"][:2] == ["pr", "edit"]]
+        self.assertEqual(edits1, [])
+        self.assertFalse(any(x["args"][0] == "api" and x["args"][1].endswith("/requested_reviewers") for x in m1))
+        card1 = [x["payload"]["body"] for x in m1 if x["args"][0] == "api" and "comments" in x["args"][1]][-1]
+        self.assertIn("| **Queue State** | `v0.2-candidate (v0.2-borderline)` |", card1)
+
+        # 2. Maintainer-applied v0.2-candidate with 0/2 approvals also stays out of review queue when CI is green
+        m2 = self.execute(
+            event="pr_bridge",
+            pr_action="edited",
+            reviewers_toml=toml_two,
+            queue=["v0.2-candidate"],
+            runs=[ci()],
+            reviews=[],
+        )
+        edits2 = [x["args"] for x in m2 if x["args"][:2] == ["pr", "edit"]]
+        self.assertEqual(edits2, [])
+        self.assertFalse(any(x["args"][0] == "api" and x["args"][1].endswith("/requested_reviewers") for x in m2))
+        card2 = [x["payload"]["body"] for x in m2 if x["args"][0] == "api" and "comments" in x["args"][1]][-1]
+        self.assertIn("| **Queue State** | `v0.2-candidate` |", card2)
+
+        # 3. A new CHANGES_REQUESTED review still moves the PR back to waiting-on-author
+        m3 = self.execute(
+            event="review_bridge",
+            reviewers_toml=toml_two,
+            queue=["v0.2-candidate"],
+            runs=[ci()],
+            reviews=[review("APPROVED", user="rev1"), review("CHANGES_REQUESTED", user="rev2")],
+            review_state="changes_requested",
+        )
+        self.assert_state(m3, "waiting-on-author", assigned=False, card_optional=True)
+
     def test_frozen_task_pr_auto_labeled_task_fix_and_routed(self):
         reg = {"releases": {"v0.1": {"tasks": {TASK: {"git_tree": "1234567"}}}}}
         m = self.execute(event="workflow_run", initial_labels=(), registry_obj=reg, runs=[ci()])

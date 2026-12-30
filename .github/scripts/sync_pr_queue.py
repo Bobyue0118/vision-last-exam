@@ -1318,8 +1318,18 @@ def handle_pr(
     if category_label == "new-task":
         missing_evidence = missing_new_task_evidence(str(current.get("body") or ""))
 
+    manual_candidate_hold = (
+        category_label == "new-task"
+        and ci_conclusion == "success"
+        and "v0.2-candidate" in current_labels
+        and verdict != "CHANGES_REQUESTED"
+        and not stale_reviewers
+        and event_kind != "review_requested"
+    )
     borderline = (
-        ci_conclusion == "success" and verdict == "APPROVED" and "v0.2-borderline" in current_labels
+        ci_conclusion == "success"
+        and (verdict == "APPROVED" or manual_candidate_hold)
+        and "v0.2-borderline" in current_labels
     )
     # Gate unassigned new-task PRs missing mandatory PR-body evidence before consuming reviewer slots.
     # Never strip already-assigned reviewers or already-reviewed PRs mid-flight.
@@ -1329,6 +1339,7 @@ def handle_pr(
         and not requested_reviewers
         and verdict is None
         and not stale_reviewers
+        and not manual_candidate_hold
     )
     ai_bounce_blocked = (
         category_label == "new-task"
@@ -1337,6 +1348,7 @@ def handle_pr(
         and not requested_reviewers
         and verdict is None
         and not stale_reviewers
+        and not manual_candidate_hold
         and ai_prescreen_bounce_active(repo, pr_number, pr_author, head_sha, current_labels)
     )
     if ci_conclusion is None:
@@ -1346,7 +1358,7 @@ def handle_pr(
     else:
         if event_kind == "review_requested" and verdict != "APPROVED":
             target = "waiting-on-reviewer"
-        elif verdict == "APPROVED":
+        elif verdict == "APPROVED" or manual_candidate_hold:
             # New tasks stay open in the `v0.2-candidate` evaluation pool (preserving
             # `v0.2-borderline` when present) until final post-eval release selection;
             # existing-task `task-fix` repairs route to `ready-to-merge`.
