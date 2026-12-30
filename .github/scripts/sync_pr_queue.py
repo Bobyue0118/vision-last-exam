@@ -28,7 +28,33 @@ REVIEWERS_CONFIG = REPO_ROOT / ".github" / "reviewers.toml"
 REGISTRY_PATH = REPO_ROOT / "registry.json"
 STICKY_MARKER = "<!-- vle-pr-status -->"
 AI_BOUNCE_MARKER_PREFIX = "<!-- vle-ai-prescreen-v1-bounce:"
+HUMAN_REJECT_MARKER_PREFIX = "<!-- vle-human-reject-autoclose:"
 AI_SKIP_LABEL = "skip-ai-prescreen"
+
+_NON_REJECT_VERDICT_TAG_RE = re.compile(
+    r"(?i)\[\s*(?:strong\s+accept|accept|borderline|needs?\s*fix|hold(?:\s+for\s+v0\.2)?)\s*\]"
+)
+_NON_REJECT_VERDICT_LINE_RE = re.compile(
+    r"(?i)^\s*(?:[-+]\s+|#{1,6}\s+)*"
+    r"(?:(?:(?:final|updated|revised|overall|current|new)\s+|mode\s*&\s*)?(?:verdict|decision|recommendation)\s*:\s*)?"
+    r"\[\s*(?:strong\s+accept|accept|borderline|needs?\s*fix|hold(?:\s+for\s+v0\.2)?)\s*\]"
+)
+_EXPLICIT_REJECT_LINE_RE = re.compile(
+    r"(?i)^\s*(?:[-+]\s+|#{1,6}\s+)*"
+    r"(?:(?:mode\s*&\s*)?(?:verdict|decision|recommendation)\s*:\s*)?"
+    r"\[\s*(?:strong\s+)?reject\s*\]"
+    r"(?:\s|$|[:—–\-.,!(])"
+)
+_META_DISCUSSION_AFTER_REJECT_RE = re.compile(
+    r"(?i)^\s*(?:[-+]\s+|#{1,6}\s+)*"
+    r"(?:(?:mode\s*&\s*)?(?:verdict|decision|recommendation)\s*:\s*)?"
+    r"\[\s*(?:strong\s+)?reject\s*\]\s+"
+    r"(?:is|was|are|were|seems?|feels?|looks?|sounds?|would|could|might|may|should|must|can|cannot|can['’]t|doesn['’]t|does\s+not|isn['’]t|aren['’]t|won['’]t)\b"
+)
+_HEADER_OR_META_LINE_RE = re.compile(
+    r"(?i)^\s*(?:#{1,6}\s+|(?:[-+]\s+)?(?:mode|task|pr|category|review)\s*:)"
+)
+_FENCE_OPEN_RE = re.compile(r"^\s*(`{3,}|~{3,})")
 
 CANONICAL_LABELS = {
     "new-task": ("0E8A16", "Community contribution adding a new Harbor task"),
@@ -543,6 +569,61 @@ def latest_pr_ci(repo: str, pr: dict) -> tuple[str | None, str]:
     return conclusion, url
 
 
+def is_explicit_reject_review_body(body: str) -> bool:
+    """Return True only when a review opens with an unambiguous `[Reject]` verdict tag.
+
+    Intentionally strict to avoid false closures:
+    - Ignores fenced code blocks, blockquotes (`> [Reject]`), meta-discussion like
+      `[Reject] is too harsh`, casual mid-body mentions, and mixed verdicts containing
+      `[Needs Fix]`, `[Borderline]`, or `[Strong Accept]`.
+    - Matches `[Reject]`, `**[Reject]**`, `[Strong Reject]`, or `Verdict: [Reject]`
+      on line 1, or lines 2-3 only when every preceding line is a short heading/metadata line.
+    """
+    cleaned = re.sub(r"<!--.*?-->", "", body or "", flags=re.S)
+    # Strip fenced code blocks (tracking CommonMark fence char and length) so quoted examples never trigger auto-close.
+    non_code_lines: list[str] = []
+    in_fence = False
+    fence_char = ""
+    fence_len = 0
+    for raw_ln in cleaned.splitlines():
+        stripped = raw_ln.strip()
+        fm = _FENCE_OPEN_RE.match(stripped)
+        if fm:
+            marker = fm.group(1)
+            ch = marker[0]
+            if not in_fence:
+                in_fence = True
+                fence_char = ch
+                fence_len = len(marker)
+                continue
+            elif ch == fence_char and len(marker) >= fence_len and stripped == marker:
+                in_fence = False
+                fence_char = ""
+                fence_len = 0
+                continue
+        if in_fence:
+            continue
+        norm = re.sub(r"[`*_]+", "", stripped).strip()
+        if norm:
+            non_code_lines.append(norm)
+    if not non_code_lines:
+        return False
+    # Fail closed if any line anywhere opens with a competing verdict tag (e.g. [Needs Fix] on line 4).
+    if any(_NON_REJECT_VERDICT_LINE_RE.match(ln) for ln in non_code_lines):
+        return False
+    header_window = non_code_lines[:3]
+    if any(_NON_REJECT_VERDICT_TAG_RE.search(ln) for ln in header_window):
+        return False
+    for idx, ln in enumerate(header_window):
+        if not _EXPLICIT_REJECT_LINE_RE.match(ln):
+            continue
+        if _META_DISCUSSION_AFTER_REJECT_RE.match(ln):
+            return False
+        if idx == 0 or all(_HEADER_OR_META_LINE_RE.match(prev) for prev in header_window[:idx]):
+            return True
+    return False
+
+
 def latest_human_review_state(
     repo: str,
     pr_number: int,
@@ -550,11 +631,12 @@ def latest_human_review_state(
     head_sha: str,
     required_approvals: int = 1,
     eligible_roster: set[str] | None = None,
-) -> tuple[str | None, int, list[str], list[str], list[str]]:
+) -> tuple[str | None, int, list[str], list[str], list[str], list[str], list[str]]:
     reviews = gh_api(f"repos/{repo}/pulls/{pr_number}/reviews?per_page=100", paginate=True) or []
     roster = eligible_roster if eligible_roster is not None else configured_reviewer_logins()
-    latest_by_user: dict[str, tuple[str, str]] = {}
+    latest_by_user: dict[str, tuple[str, str, bool]] = {}
     stale_roster_by_user: dict[str, str] = {}
+    prior_approved_by_user: dict[str, str] = {}
     for r in reviews:  # type: ignore[union-attr]
         user = (r.get("user") or {}).get("login") or ""
         utype = (r.get("user") or {}).get("type") or ""
@@ -570,21 +652,48 @@ def latest_human_review_state(
             if state == "DISMISSED":
                 latest_by_user.pop(low, None)
                 stale_roster_by_user.pop(low, None)
+                prior_approved_by_user.pop(low, None)
             elif r.get("commit_id") != head_sha:
                 latest_by_user.pop(low, None)
                 if low in roster:
                     stale_roster_by_user[low] = user
+                if state == "APPROVED":
+                    prior_approved_by_user[low] = user
+                else:
+                    prior_approved_by_user.pop(low, None)
             else:
-                latest_by_user[low] = (user, state)
+                is_reject = state == "CHANGES_REQUESTED" and is_explicit_reject_review_body(
+                    str(r.get("body") or "")
+                )
+                latest_by_user[low] = (user, state, is_reject)
                 stale_roster_by_user.pop(low, None)
-    approvers = [u for u, st in latest_by_user.values() if st == "APPROVED"]
-    decisive_users = [u for u, _ in latest_by_user.values()]
+                prior_approved_by_user.pop(low, None)
+    approvers = [u for u, st, _ in latest_by_user.values() if st == "APPROVED"]
+    decisive_users = [u for u, _, _ in latest_by_user.values()]
+    reject_reviewers = [u for u, st, is_rej in latest_by_user.values() if st == "CHANGES_REQUESTED" and is_rej]
     stale_reviewers = list(stale_roster_by_user.values())
-    if any(st == "CHANGES_REQUESTED" for _, st in latest_by_user.values()):
-        return "CHANGES_REQUESTED", len(approvers), approvers, decisive_users, stale_reviewers
+    prior_approvers = list(prior_approved_by_user.values())
+    if any(st == "CHANGES_REQUESTED" for _, st, _ in latest_by_user.values()):
+        return (
+            "CHANGES_REQUESTED",
+            len(approvers),
+            approvers,
+            decisive_users,
+            stale_reviewers,
+            reject_reviewers,
+            prior_approvers,
+        )
     if len(approvers) >= required_approvals:
-        return "APPROVED", len(approvers), approvers, decisive_users, stale_reviewers
-    return None, len(approvers), approvers, decisive_users, stale_reviewers
+        return (
+            "APPROVED",
+            len(approvers),
+            approvers,
+            decisive_users,
+            stale_reviewers,
+            reject_reviewers,
+            prior_approvers,
+        )
+    return None, len(approvers), approvers, decisive_users, stale_reviewers, reject_reviewers, prior_approvers
 
 
 def fetch_remote_task_toml(repo: str, head_sha: str, task_id: str) -> dict | None:
@@ -950,11 +1059,86 @@ def clear_design_hold_queue(
     print(f"PR #{pr_number} is held under design-todo; skipping reviewer routing.")
 
 
+def auto_close_on_human_reject(
+    repo: str,
+    pr_number: int,
+    pr_author: str,
+    head_sha: str,
+    reject_reviewers: list[str],
+    current_labels: set[str],
+    current_assignees: set[str],
+    dry_run: bool = False,
+) -> bool:
+    """Auto-close a `new-task` PR on an unambiguous eligible `[Reject]` review.
+
+    Idempotency guarantee:
+    - Stamps `<!-- vle-human-reject-autoclose:<head_sha> -->` on the closure comment.
+    - If a trusted/bot closure comment for this exact `head_sha` already exists (for
+      example, after a maintainer manually reopens an appealed PR), skips closing.
+    """
+    if not head_sha or not reject_reviewers:
+        return False
+    marker = f"{HUMAN_REJECT_MARKER_PREFIX}{head_sha} -->"
+    comments = gh_api(f"repos/{repo}/issues/{pr_number}/comments?per_page=100", paginate=True) or []
+    for c in comments:  # type: ignore[union-attr]
+        cuser = c.get("user") or {}
+        clogin = str(cuser.get("login") or "").lower()
+        ctype = str(cuser.get("type") or "")
+        assoc = str(cuser.get("author_association") or "").upper()
+        is_trusted = (clogin == "github-actions[bot]") or (ctype == "Bot") or (assoc in ELIGIBLE_ASSOCIATIONS)
+        if is_trusted and marker in str(c.get("body") or ""):
+            print(f"PR #{pr_number}: already auto-closed once for {head_sha[:7]}; respecting reopened state.")
+            return False
+
+    rev_mentions = ", ".join(f"@{u}" for u in reject_reviewers)
+    author_salutation = f"@{pr_author}" if pr_author else "contributor"
+    body = (
+        f"{marker}\n"
+        f"Hi {author_salutation} — thank you for putting this task together and submitting it to VLE.\n\n"
+        f"Following the `[Reject]` review by {rev_mentions}, this PR is being closed automatically rather than "
+        f"held in `waiting-on-author`, as `[Reject]` is reserved for fundamental task-design, benchmark-scope, "
+        f"or overlap blockers rather than in-place implementation fixes (please see the review above for details).\n\n"
+        f"**Exclusivity & Leaving the door open:**\n"
+        f"- Under our submission guidelines ([`docs/CONTRIBUTING.md`](https://github.com/{repo}/blob/main/docs/CONTRIBUTING.md#conditions--integrity) §4), "
+        f"**exclusivity is lifted immediately upon closure** — you are free to repurpose or submit this task elsewhere.\n"
+        f"- If you believe this review missed decisive objective evidence, please reply directly in this thread and "
+        f"a maintainer will gladly take a second look and reopen the PR if warranted.\n"
+        f"- If you substantially redesign the task around a new visual bottleneck or independent data source, "
+        f"we warmly welcome a fresh PR.\n"
+    )
+    print(f"PR #{pr_number}: unambiguous human [Reject] from {rev_mentions} -> closing PR and posting closure note.")
+    # Close the PR BEFORE stamping the idempotency marker so a transient close failure
+    # never leaves a marker on an open PR that would permanently suppress retries.
+    if not dry_run:
+        gh_api(f"repos/{repo}/pulls/{pr_number}", method="PATCH", payload={"state": "closed"})
+        gh_api(f"repos/{repo}/issues/{pr_number}/comments", method="POST", payload={"body": body})
+    set_queue_state(
+        repo,
+        pr_number,
+        current_labels,
+        target_state=None,
+        remove_extra=["ai:needs-fix"],
+        dry_run=dry_run,
+    )
+    sync_merge_assignees(
+        repo,
+        pr_number,
+        pr_author=pr_author,
+        current_assignees=current_assignees,
+        target_state=None,
+        dry_run=dry_run,
+    )
+    return True
+
+
 def handle_pr(
     repo: str,
     pr_number: int,
     event_kind: str,
     ci_head_sha: str = "",
+    review_action: str = "",
+    review_state: str = "",
+    trigger_reviewer: str = "",
     dry_run: bool = False,
 ) -> None:
     pr = gh_api(f"repos/{repo}/pulls/{pr_number}")
@@ -1047,7 +1231,15 @@ def handle_pr(
     roster = configured_reviewer_logins()
 
     ci_conclusion, ci_run_url = latest_pr_ci(repo, pr)
-    verdict, approval_count, approvers, decisive_users, stale_reviewers = latest_human_review_state(
+    (
+        verdict,
+        approval_count,
+        approvers,
+        decisive_users,
+        stale_reviewers,
+        reject_reviewers,
+        prior_approvers,
+    ) = latest_human_review_state(
         repo,
         pr_number,
         pr_author,
@@ -1072,6 +1264,33 @@ def handle_pr(
         return
 
     current_assignees = {u["login"] for u in (current.get("assignees") or []) if u.get("login")}
+    reject_reviewers_low = {u.lower() for u in reject_reviewers}
+    is_triggering_reject = (
+        review_action.lower() == "submitted"
+        and review_state.lower() == "changes_requested"
+        and bool(trigger_reviewer.strip())
+        and trigger_reviewer.strip().lower() in reject_reviewers_low
+    )
+    if (
+        category_label == "new-task"
+        and event_kind == "review_submitted"
+        and is_triggering_reject
+        and verdict == "CHANGES_REQUESTED"
+        and reject_reviewers
+        and not approvers
+        and not prior_approvers
+    ):
+        if auto_close_on_human_reject(
+            repo=repo,
+            pr_number=pr_number,
+            pr_author=pr_author,
+            head_sha=head_sha,
+            reject_reviewers=reject_reviewers,
+            current_labels=current_labels,
+            current_assignees=current_assignees,
+            dry_run=dry_run,
+        ):
+            return
     requested_reviewers = [u["login"] for u in (current.get("requested_reviewers") or [])]
 
     missing_evidence: list[str] = []
@@ -1240,6 +1459,9 @@ def main() -> int:
     ap.add_argument("--ci-head-sha", default="", help="Head SHA from the triggering PR CI run")
     ap.add_argument("--ci-head-repo", default="", help="Head repository from the triggering PR CI run")
     ap.add_argument("--ci-head-ref", default="", help="Head branch from the triggering PR CI run")
+    ap.add_argument("--review-action", default="", help="Optional review bridge action (submitted / dismissed)")
+    ap.add_argument("--review-state", default="", help="Optional review bridge state (approved / changes_requested)")
+    ap.add_argument("--reviewer", default="", help="Optional triggering reviewer login from review bridge")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
@@ -1257,6 +1479,9 @@ def main() -> int:
         pr_number=args.pr,
         event_kind=args.event,
         ci_head_sha=args.ci_head_sha,
+        review_action=args.review_action,
+        review_state=args.review_state,
+        trigger_reviewer=args.reviewer,
         dry_run=args.dry_run,
     )
     return 0

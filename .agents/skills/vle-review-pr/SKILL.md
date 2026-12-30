@@ -108,8 +108,8 @@ Return only:
    - **`new-task` (3-tier curation):**
      - `[Strong Accept]` (`Approve`) — high-originality, hard, clean task recommended for direct merge to `v0.2`
      - `[Borderline]` (`Approve` + add `v0.2-borderline` label) — meets all 4 criteria with no blocking issues, but held in the `v0.2` shortlist for comparative selection before release
-     - `[Needs Fix]` (`Request changes`) — missing mandatory evidence (including §2.2) or a fixable blocking issue
-     - `[Reject]` (`Request changes`) — a fundamental design issue such as a near-duplicate, an unsolvable task, or insufficient difficulty
+     - `[Needs Fix]` (`Request changes`, keeps PR **open** in `waiting-on-author`) — in-place fixable issues only: missing mandatory evidence (including §2.2), verifier edge-case bugs, prompt/tolerance ambiguity, or minor media/metadata cleanup
+     - `[Reject]` (`Request changes` → **auto-closes the PR**) — fundamental design/scope blockers only: §1.3 duplicate/sample overlap, §2.1 below superhuman visual bar / classical CV / tabular ML / independent stacking, or §3 unsolvable / subjective GT. Starting a `new-task` `Request changes` review with `[Reject]` automatically posts a polite closure note (immediately lifting §4 exclusivity and inviting counter-evidence to reopen or a fresh PR for redesign) and closes the PR unless another eligible reviewer has already `APPROVED` (1v1 splits stay open for maintainer arbitration). **Never open a `[Needs Fix]` review with `[Reject]`.**
 2. **Gate Results:** `validate_tasks.py` + `harbor oracle/nop` + current approvals (`k / 2`)
 3. **Blocking Issues** (`file:line`): exact scope, safety, verifier edge-case, leak, or `TASK_DESIGN.md` failures
 4. **Human-Eye Checks:** *(new-task or borderline fix)* exact media/physics/difficulty items the reviewer must inspect directly

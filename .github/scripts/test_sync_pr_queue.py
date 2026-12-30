@@ -108,12 +108,13 @@ def ci(conclusion="success", *, sha=HEAD, event="pull_request", status="complete
     }
 
 
-def review(state="APPROVED", sha=HEAD, user="human", association="COLLABORATOR"):
+def review(state="APPROVED", sha=HEAD, user="human", association="COLLABORATOR", body=""):
     return {
         "user": {"login": user, "type": "User"},
         "state": state,
         "commit_id": sha,
         "author_association": association,
+        "body": body,
     }
 
 
@@ -129,7 +130,7 @@ class QueueWorkflowTests(unittest.TestCase):
                 requested_reviewers=(), assignees=(), reject_reviewers=(), silent_drop_reviewers=(),
                 reviewers_toml='default = ["reviewer"]\n', registry_obj=None,
                 advanced_head=None, updated_labels=None, pr_body=DEFAULT_NEW_TASK_BODY, updated_body=None,
-                review_state="approved", pr_action="synchronize", base_ref="main",
+                review_state="approved", review_action="submitted", trigger_reviewer="", pr_action="synchronize", base_ref="main",
                 associated=(42,), ambiguous=False, other_fork=False, draft=False,
                 use_isolated_meta_dir=False, wf_path=".github/workflows/ci.yml",
                 files=({"filename": "tasks/bio-fixture-001/task.toml", "status": "added"},)):
@@ -147,7 +148,12 @@ class QueueWorkflowTests(unittest.TestCase):
             meta_dir = root / "isolated_meta"
             meta_dir.mkdir()
             ctx_target = (meta_dir / "context.json") if use_isolated_meta_dir else (root / "context.json")
-            ctx_target.write_text(json.dumps({"pr_number": 42, "review_state": review_state}))
+            ctx_target.write_text(json.dumps({
+                "pr_number": 42,
+                "action": review_action,
+                "review_state": review_state,
+                "reviewer": trigger_reviewer,
+            }))
             pr_meta_dir = root / "isolated_pr_meta"
             pr_meta_dir.mkdir()
             (pr_meta_dir / "context.json").write_text(json.dumps({"pr_number": 42, "action": pr_action}))
@@ -1261,6 +1267,206 @@ class QueueWorkflowTests(unittest.TestCase):
         self.assertNotIn("new-task", removed_labels)
         self.assertNotIn("v0.2-borderline", removed_labels)
         self.assertIn("maintainer1", removed_assignees)
+
+    def test_is_explicit_reject_review_body_strict_boundaries(self):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("_spq_rej", ROOT / ".github" / "scripts" / "sync_pr_queue.py")
+        mod = importlib.util.module_from_spec(spec)
+        assert spec and spec.loader
+        spec.loader.exec_module(mod)
+
+        for body in (
+            "[Reject] Overlaps with #446 under §1.3.",
+            "**[Reject]** Classical OpenCV achieves 10/10.",
+            "### [Reject] Irreversible pixelation (§3.1)",
+            "### Review\n- **Verdict:** [Reject]\nDetails here.",
+            "<!-- note -->\n[Strong Reject] Fundamental scope mismatch.",
+        ):
+            with self.subTest(should_match=body):
+                self.assertTrue(mod.is_explicit_reject_review_body(body))
+
+        for body in (
+            "",
+            "[Needs Fix] Please add the missing Astra xhigh log.",
+            "[Needs Fix] Almost gave [Reject], please clarify tolerance.",
+            "> [Reject] quoting an earlier comment\nPlease address the tolerance.",
+            "I do not think this is a [Reject], just fix the edge case.",
+            "[Reject] is too harsh here; please tighten the tolerance instead.",
+            "Verdict: [Reject] is too harsh here.",
+            "Review the following example before deciding:\n[Reject] example",
+            "```\n[Reject] example template\n```\nPlease clarify the solver.",
+            "~~~~\n~~~\n[Reject] quoted inside four-tilde fence\n~~~~\nPlease fix tolerance.",
+            "[Reject] / [Needs Fix] depending on whether you replace the dataset.",
+            "[Reject] First thoughts.\nLine 2.\nLine 3.\n[Needs Fix] Actually please fix the tolerance.",
+            "[Reject] initial\na\nb\nFinal verdict: [Needs Fix]",
+            "Thanks for the submission.\nVerdict: [Reject] after prose paragraph.",
+            "Thanks for the submission.\nLine 2 prose.\n[Reject] buried after prose.",
+        ):
+            with self.subTest(should_not_match=body):
+                self.assertFalse(mod.is_explicit_reject_review_body(body))
+
+    def test_uncontested_human_reject_auto_closes_new_task_pr(self):
+        toml_pool = (
+            'reviewers_per_pr = 2\n'
+            'required_approvals = 2\n'
+            'default = ["rev1", "rev2"]\n'
+            'merge_maintainers = ["YihDu"]\n'
+        )
+        m = self.execute(
+            event="review_bridge",
+            review_state="changes_requested",
+            trigger_reviewer="rev1",
+            queue=["waiting-on-reviewer"],
+            assignees=("YihDu",),
+            runs=[ci()],
+            reviews=[review("CHANGES_REQUESTED", user="rev1", body="**[Reject]** Below §2.1 bar.")],
+            reviewers_toml=toml_pool,
+        )
+        api_ops = [
+            (x["args"][1], x["payload"]) for x in m
+            if x["args"][0] == "api"
+        ]
+        close_idx = next(i for i, (ep, pl) in enumerate(api_ops) if ep.endswith("/pulls/42") and pl == {"state": "closed"})
+        comment_idx = next(i for i, (ep, _) in enumerate(api_ops) if ep.endswith("/issues/42/comments"))
+        # Close MUST happen before stamping the idempotency marker comment so transient close failures stay retryable.
+        self.assertLess(close_idx, comment_idx)
+        comments = [pl["body"] for ep, pl in api_ops if ep.endswith("/issues/42/comments")]
+        self.assertEqual(len(comments), 1)
+        self.assertIn(f"<!-- vle-human-reject-autoclose:{HEAD} -->", comments[0])
+        self.assertIn("exclusivity is lifted immediately", comments[0])
+        self.assertIn("@rev1", comments[0])
+        edits = [x["args"] for x in m if x["args"][:2] == ["pr", "edit"]]
+        self.assertTrue(any("--remove-label" in e and "waiting-on-reviewer" in e for e in edits))
+        self.assertTrue(any("--remove-assignee" in e and "YihDu" in e for e in edits))
+        self.assertFalse(any("--add-label" in e and "waiting-on-author" in e for e in edits))
+
+    def test_human_reject_auto_close_respects_split_reopen_dismissed_and_non_new_task(self):
+        toml_pool = (
+            'reviewers_per_pr = 2\n'
+            'required_approvals = 2\n'
+            'default = ["rev1", "rev2"]\n'
+        )
+        rej = review("CHANGES_REQUESTED", user="rev2", body="[Reject] Design concern under §2.1.")
+
+        def has_close(mutations):
+            return any(
+                x["args"][0] == "api"
+                and x["args"][1].endswith("/pulls/42")
+                and "PATCH" in x["args"]
+                and (x["payload"] or {}).get("state") == "closed"
+                for x in mutations
+            )
+
+        # 1. 1v1 split (current-head APPROVED + current-head [Reject]) stays open for arbitration.
+        m_split = self.execute(
+            event="review_bridge",
+            review_state="changes_requested",
+            trigger_reviewer="rev2",
+            runs=[ci()],
+            reviews=[review("APPROVED", user="rev1", body="[Borderline]"), rej],
+            reviewers_toml=toml_pool,
+        )
+        self.assertFalse(has_close(m_split))
+        self.assert_state(m_split, "waiting-on-author")
+
+        # 2. 1v1 split with prior-head APPROVED + current-head [Reject] also stays open.
+        m_prior_split = self.execute(
+            event="review_bridge",
+            review_state="changes_requested",
+            trigger_reviewer="rev2",
+            runs=[ci()],
+            reviews=[review("APPROVED", sha=OLD_HEAD, user="rev1", body="[Borderline]"), rej],
+            reviewers_toml=toml_pool,
+        )
+        self.assertFalse(has_close(m_prior_split))
+
+        # 3. Already auto-closed once on this HEAD and manually reopened -> never re-closes.
+        prior_close_comment = {
+            "id": 501,
+            "user": {"login": "github-actions[bot]", "type": "Bot"},
+            "author_association": "NONE",
+            "body": f"<!-- vle-human-reject-autoclose:{HEAD} -->\nClosed earlier.",
+        }
+        m_reopened = self.execute(
+            event="review_bridge",
+            review_state="changes_requested",
+            trigger_reviewer="rev2",
+            runs=[ci()],
+            reviews=[rej],
+            comments=[prior_close_comment],
+            reviewers_toml=toml_pool,
+        )
+        self.assertFalse(has_close(m_reopened))
+        self.assert_state(m_reopened, "waiting-on-author")
+
+        # 4. Unrelated review events (another collaborator's [Needs Fix] or an outsider's approval)
+        #    must NEVER close even if an older [Reject] exists on this HEAD.
+        m_other_needs_fix = self.execute(
+            event="review_bridge",
+            review_state="changes_requested",
+            trigger_reviewer="rev1",
+            runs=[ci()],
+            reviews=[rej, review("CHANGES_REQUESTED", user="rev1", body="[Needs Fix] Small edit.")],
+            reviewers_toml=toml_pool,
+        )
+        self.assertFalse(has_close(m_other_needs_fix))
+
+        m_outsider_approve = self.execute(
+            event="review_bridge",
+            review_state="approved",
+            trigger_reviewer="outsider",
+            runs=[ci()],
+            reviews=[rej, review("APPROVED", user="outsider", association="NONE", body="LGTM")],
+            reviewers_toml=toml_pool,
+        )
+        self.assertFalse(has_close(m_outsider_approve))
+
+        # 5. Dismissed review event or manual reconcile never auto-closes.
+        m_dismissed = self.execute(
+            event="review_bridge",
+            review_action="dismissed",
+            review_state="dismissed",
+            trigger_reviewer="rev2",
+            runs=[ci()],
+            reviews=[rej],
+            reviewers_toml=toml_pool,
+        )
+        self.assertFalse(has_close(m_dismissed))
+
+        m_reconcile = self.execute(
+            event="workflow_dispatch",
+            runs=[ci()],
+            reviews=[rej],
+            reviewers_toml=toml_pool,
+        )
+        self.assertFalse(has_close(m_reconcile))
+
+        # 6. task-fix PRs never auto-close on [Reject].
+        reg = {"releases": {"v0.1": {"tasks": {TASK: {"git_tree": "1234567"}}}}}
+        m_fix = self.execute(
+            event="review_bridge",
+            review_state="changes_requested",
+            trigger_reviewer="rev2",
+            initial_labels=("task-fix",),
+            registry_obj=reg,
+            runs=[ci()],
+            reviews=[rej],
+            reviewers_toml=toml_pool,
+        )
+        self.assertFalse(has_close(m_fix))
+
+        # 7. Unaffiliated external user cannot trigger auto-close.
+        ext_rej = review("CHANGES_REQUESTED", user="outsider", association="NONE", body="[Reject] Spam.")
+        m_ext = self.execute(
+            event="review_bridge",
+            review_state="changes_requested",
+            trigger_reviewer="outsider",
+            runs=[ci()],
+            reviews=[ext_rej],
+            reviewers_toml=toml_pool,
+        )
+        self.assertFalse(has_close(m_ext))
 
 
 if __name__ == "__main__":

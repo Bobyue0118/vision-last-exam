@@ -215,12 +215,18 @@ jobs:
               exit 0
             fi
             PR_NUM=$(jq -r '.pr_number // empty' "$CTX_FILE")
+            REVIEW_ACTION=$(jq -r '.action // empty' "$CTX_FILE")
+            REVIEW_STATE=$(jq -r '.review_state // empty' "$CTX_FILE")
+            REVIEWER=$(jq -r '.reviewer // empty' "$CTX_FILE")
             if ! [[ "$PR_NUM" =~ ^[0-9]+$ ]]; then
               echo "Invalid pr_number in review context; skipping."
               exit 0
             fi
             python3 .github/scripts/sync_pr_queue.py \
-              --repo "$REPO" --pr "$PR_NUM" --event review_submitted
+              --repo "$REPO" --pr "$PR_NUM" --event review_submitted \
+              --review-action "$REVIEW_ACTION" \
+              --review-state "$REVIEW_STATE" \
+              --reviewer "$REVIEWER"
             exit 0
           fi
 
