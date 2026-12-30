@@ -63,7 +63,6 @@ SUBSTANTIVE_REJECT_CODES = {
     "weak_solvability_reason",
     "missing_or_subjective_gt_provenance",
     "tabular_ml_anchor_solvable",
-    "saturated_frontier_eval",
     "saturated_static_classification_wrapper",
     "shortcut_or_high_random_baseline",
     "near_saturated_independent_stacking",
@@ -73,6 +72,7 @@ BOUNCE_ONLY_CODES = {
     "missing_simulation_repro_script",
     "missing_frontier_self_eval_or_disclosure",
     "classical_cv_or_screening_concern",
+    "saturated_frontier_eval",
     "routine_static_or_disallowed_pattern",
     "prompt_verifier_mismatch_or_edge_bug",
     "visible_leak_or_face_policy_conflict",
@@ -470,46 +470,6 @@ def _has_near_saturated_stacking_evidence(text: str) -> bool:
     return qualifying
 
 
-_FULL_SAT_PASS_RE = re.compile(
-    r"(?:\breward\s*=\s*1(?:\.0)?\b"
-    r"|\b100(?:\.0)?\s*%\s*(?:pass(?:ed)?|accuracy|correct|solved)\b"
-    r"|\ball\s+(?:reported\s+)?(?:frontier\s+)?(?:trials?|runs?)\s+(?:passed|solved)\b)",
-    re.I,
-)
-_FULL_SAT_NO_RATIONALE_OR_MULTI_RE = re.compile(
-    r"(?:\b(?:no|without|lacks?|zero)\s+(?:credible\s+|compelling\s+)?(?:visual[- ]irreducibility\s+)?(?:rationale|justification)\b"
-    r"|\b(?:2\s*/\s*2|3\s*/\s*3|both|multiple|all\s+\d+)\s+(?:(?:independent|reported|frontier|passing)\s+)*(?:trials?|runs?|models?|sessions?)\b)",
-    re.I,
-)
-_NEGATED_FAILURE_RE = re.compile(r"\b(?:no|zero|0|without)\s+(?:frontier\s+)?failures?\b", re.I)
-_FAILURE_OR_PARTIAL_RE = re.compile(
-    r"(?:\breward\s*=\s*0(?:\.0)?\b|\b0\s*/\s*[1-9]\d*\b|\bfail(?:ed|s|ure|ures)?\b|\bpartial\b)",
-    re.I,
-)
-
-
-def _has_full_saturation_evidence(text: str) -> bool:
-    """Return True iff text cites all-pass reward=1 saturation with no rationale (or multiple passing runs/models) and zero failure cues."""
-    scrubbed = _NEGATED_FAILURE_RE.sub("", text)
-    if _FAILURE_OR_PARTIAL_RE.search(scrubbed):
-        return False
-    # Fail closed if any accuracy-like fraction shows X < N (partial pass, not 100% saturation).
-    has_equal_frac = False
-    for m in re.finditer(r"(?<!/)\b(\d{1,5})\s*/\s*(\d{1,5})\b(?!\s*/)", text):
-        num, den = int(m.group(1)), int(m.group(2))
-        tail = text[m.end() :]
-        if den < 1 or num > den or _is_year_pair_fraction(num, den, tail):
-            continue
-        if _NON_ACCURACY_FRAC_UNIT_RE.match(tail):
-            continue
-        if num < den:
-            return False
-        if num == den:
-            has_equal_frac = True
-    has_pass = bool(_FULL_SAT_PASS_RE.search(text)) or has_equal_frac
-    return has_pass and bool(_FULL_SAT_NO_RATIONALE_OR_MULTI_RE.search(text))
-
-
 def _has_grounded_substantive_fix(fixes: list[dict]) -> bool:
     for fx in fixes:
         raw_code = fx.get("code")
@@ -521,8 +481,6 @@ def _has_grounded_substantive_fix(fixes: list[dict]) -> bool:
         issue = raw_issue.strip()
         loc = raw_loc.strip()
         if code not in SUBSTANTIVE_REJECT_CODES or not issue or not loc:
-            continue
-        if code == "saturated_frontier_eval" and not _has_full_saturation_evidence(issue):
             continue
         if code == "saturated_static_classification_wrapper" and not _has_saturated_accuracy_evidence(issue):
             continue
