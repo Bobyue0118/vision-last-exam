@@ -222,15 +222,30 @@ class AiPrescreenTests(unittest.TestCase):
             self.assertFalse(ap.should_auto_close_reject({"recommendation": "BOUNCE_FOR_FIX", "provisional_tier": "Reject", "confidence": "high", "actionable_fixes": bad_fix}))
         self.assertEqual(ap.select_ai_tier_label({"recommendation": "BOUNCE_FOR_FIX", "provisional_tier": "Reject", "confidence": "high", "actionable_fixes": fix}), "ai:reject")
         # Bounce-only codes must NEVER get `ai:reject` or auto-close even if tier="Reject" + confidence="high".
-        for bounce_code in (
+        # Enumerate independently of production constants so moving a bounce-only code into
+        # SUBSTANTIVE_REJECT_CODES always triggers a regression failure.
+        expected_bounce_only = {
             "missing_simulation_repro_script",
             "suspected_visual_info_loss",
             "missing_frontier_self_eval_or_disclosure",
             "classical_cv_or_screening_concern",
             "saturated_frontier_eval",
             "routine_static_or_disallowed_pattern",
-        ):
-            only = [{"code": bounce_code, "rule_ref": "§2", "location": "PR description", "issue": "x", "how_to_fix": "y"}]
+            "contrived_output_or_stacking_difficulty",
+        }
+        expected_substantive_reject = {
+            "weak_solvability_reason",
+            "missing_or_subjective_gt_provenance",
+            "tabular_ml_anchor_solvable",
+            "saturated_static_classification_wrapper",
+            "prompt_verifier_mismatch_or_edge_bug",
+            "shortcut_or_high_random_baseline",
+            "visible_leak_or_face_policy_conflict",
+        }
+        self.assertEqual(ap.BOUNCE_ONLY_CODES, expected_bounce_only)
+        self.assertEqual(ap.SUBSTANTIVE_REJECT_CODES, expected_substantive_reject)
+        for bounce_code in sorted(expected_bounce_only):
+            only = [{"code": bounce_code, "rule_ref": "§2", "location": "PR description", "issue": "199/200 (99.5%) stacking", "how_to_fix": "Redesign"}]
             self.assertEqual(
                 ap.select_ai_tier_label({"recommendation": "BOUNCE_FOR_FIX", "provisional_tier": "Reject", "confidence": "high", "actionable_fixes": only}),
                 "ai:needs-fix",
@@ -659,6 +674,48 @@ class AiPrescreenTests(unittest.TestCase):
         }
         self.assertFalse(ap.should_auto_close_reject(verdict_low))
         self.assertEqual(ap.select_ai_tier_label(verdict_low), "ai:needs-fix")
+
+    def test_rubric_codes_match_substantive_and_bounce_only_sets(self):
+        self.assertTrue(ap.SUBSTANTIVE_REJECT_CODES.isdisjoint(ap.BOUNCE_ONLY_CODES))
+        rubric_text = ap.RUBRIC_PATH.read_text(encoding="utf-8")
+        m = re.search(r'"code":\s*"([^"]+)"', rubric_text)
+        self.assertIsNotNone(m)
+        rubric_codes = {c.strip() for c in m.group(1).split("|") if c.strip()}
+        self.assertEqual(rubric_codes, ap.SUBSTANTIVE_REJECT_CODES | ap.BOUNCE_ONLY_CODES)
+        self.assertEqual(len(rubric_codes), 14)
+
+    def test_apply_prescreen_result_bounces_without_closing_for_contrived_output_gate(self):
+        bundle = {"number": 88, "author": "dave", "head_sha": "e" * 40, "labels": ["new-task"]}
+        verdict = {
+            "recommendation": "BOUNCE_FOR_FIX",
+            "provisional_tier": "Reject",
+            "confidence": "high",
+            "actionable_fixes": [
+                {
+                    "code": "contrived_output_or_stacking_difficulty",
+                    "rule_ref": "TASK_DESIGN.md §2.3",
+                    "location": "PR description",
+                    "issue": "Frontier accuracy already reaches 199/200 (99.5%) with reward=0 driven by 1 slip.",
+                    "how_to_fix": "Strengthen the visual bottleneck instead of stacking 200 items.",
+                }
+            ],
+        }
+        calls = []
+
+        def fake_api(endpoint, env, paginate=False, method="GET", payload=None):
+            calls.append((method, endpoint, payload))
+            return {}
+
+        with patch.object(ap, "gh_api_json", side_effect=fake_api):
+            is_bounce = ap.apply_prescreen_result("o/r", bundle, verdict, {}, dry_run=False)
+
+        self.assertTrue(is_bounce)
+        self.assertFalse(any(m == "PATCH" and ep.endswith("/pulls/88") for m, ep, _ in calls))
+        self.assertTrue(any(m == "POST" and ep.endswith("/issues/88/labels") and payload == {"labels": ["ai:needs-fix"]} for m, ep, payload in calls))
+        comment_calls = [payload for m, ep, payload in calls if m == "POST" and ep.endswith("/issues/88/comments")]
+        self.assertEqual(len(comment_calls), 1)
+        self.assertIn("at most once per PR", comment_calls[0]["body"])
+        self.assertNotIn("closing this PR for now", comment_calls[0]["body"])
 
 
 if __name__ == "__main__":

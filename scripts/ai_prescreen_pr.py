@@ -68,6 +68,15 @@ SUBSTANTIVE_REJECT_CODES = {
     "shortcut_or_high_random_baseline",
     "visible_leak_or_face_policy_conflict",
 }
+BOUNCE_ONLY_CODES = {
+    "suspected_visual_info_loss",
+    "missing_simulation_repro_script",
+    "missing_frontier_self_eval_or_disclosure",
+    "classical_cv_or_screening_concern",
+    "saturated_frontier_eval",
+    "routine_static_or_disallowed_pattern",
+    "contrived_output_or_stacking_difficulty",
+}
 
 
 def clean_env() -> dict[str, str]:

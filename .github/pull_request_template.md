@@ -13,7 +13,7 @@
 - **Solvability Reason:**
 <!-- Independent objective GT source (real-world captures/recordings strongly preferred; controlled physical simulations discussed individually; subjective estimates and LLM pseudo-labels are not accepted). -->
 - **Ground Truth Provenance:**
-<!-- Self-evaluation on >= 1 mainstream frontier model (GPT, Claude, Gemini, Qwen, etc.; note model name, airgapped status, and outcome). Reward=0 failure is encouraged; if solved but you still believe the task has a strong visual bottleneck, explain why and submit for review. -->
+<!-- Self-evaluation on >= 1 mainstream frontier model (GPT, Claude, Gemini, Qwen, etc.) in an airgapped agent harness with code execution enabled (e.g., Harbor / Codex CLI / Claude Code — not bare no-code chat API). State model name, harness/code-execution status, airgapped status (web_search=0), outcome, and per-item X/N breakdown for multi-item tasks. Reward=0 failure is encouraged; if solved but you still believe the task has a strong visual bottleneck, explain why and submit for review. -->
 - **Frontier Model Self-Evaluation:**
 
 ## Checklist
