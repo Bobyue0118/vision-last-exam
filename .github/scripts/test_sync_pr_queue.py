@@ -1174,6 +1174,44 @@ class QueueWorkflowTests(unittest.TestCase):
             loads = mod.fetch_reviewer_workloads("owner/repo", {"rev1", "rev2"})
         self.assertEqual(loads, {"rev1": 3, "rev2": 0})
 
+    def test_closed_pr_clears_stale_queue_labels_and_assignees(self):
+        import importlib.util
+        from unittest import mock
+
+        spec = importlib.util.spec_from_file_location("sync_pr_queue_closed", Path(__file__).resolve().parent / "sync_pr_queue.py")
+        mod = importlib.util.module_from_spec(spec)
+        assert spec and spec.loader
+        spec.loader.exec_module(mod)
+
+        closed_pr = {
+            "number": 42,
+            "state": "closed",
+            "user": {"login": "author1"},
+            "labels": [{"name": "new-task"}, {"name": "waiting-on-reviewer"}, {"name": "v0.2-borderline"}],
+            "assignees": [{"login": "maintainer1"}],
+        }
+        cmds = []
+
+        def fake_run(cmd, **kwargs):
+            cmds.append(cmd)
+            return mock.Mock(returncode=0, stdout="", stderr="")
+
+        with mock.patch.object(mod, "gh_api", return_value=closed_pr), \
+             mock.patch.object(mod, "merge_maintainers", return_value=["maintainer1"]), \
+             mock.patch.object(mod.subprocess, "run", side_effect=fake_run):
+            mod.handle_pr("owner/repo", 42, "reconcile")
+
+        removed_labels = [
+            lbl for c in cmds if "--remove-label" in c for lbl in c[c.index("--remove-label") + 1].split(",")
+        ]
+        removed_assignees = [
+            c[c.index("--remove-assignee") + 1] for c in cmds if "--remove-assignee" in c
+        ]
+        self.assertIn("waiting-on-reviewer", removed_labels)
+        self.assertNotIn("new-task", removed_labels)
+        self.assertNotIn("v0.2-borderline", removed_labels)
+        self.assertIn("maintainer1", removed_assignees)
+
 
 if __name__ == "__main__":
     unittest.main()

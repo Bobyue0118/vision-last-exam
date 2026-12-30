@@ -935,8 +935,19 @@ def handle_pr(
     dry_run: bool = False,
 ) -> None:
     pr = gh_api(f"repos/{repo}/pulls/{pr_number}")
-    if not isinstance(pr, dict) or pr.get("state") != "open":
-        print(f"PR #{pr_number} is not open; skipping.")
+    if not isinstance(pr, dict):
+        print(f"PR #{pr_number} not found; skipping.")
+        return
+    if pr.get("state") != "open":
+        closed_labels = {lbl["name"] for lbl in (pr.get("labels") or [])}
+        pr_author = (pr.get("user") or {}).get("login") or ""
+        closed_assignees = {u["login"] for u in (pr.get("assignees") or []) if u.get("login")}
+        sync_merge_assignees(repo, pr_number, pr_author, closed_assignees, target_state=None, dry_run=dry_run)
+        if any(lbl in closed_labels for lbl in QUEUE_LABELS):
+            print(f"PR #{pr_number} is {pr.get('state')}; clearing stale queue labels.")
+            set_queue_state(repo, pr_number, closed_labels, target_state=None, dry_run=dry_run)
+        else:
+            print(f"PR #{pr_number} is not open; skipping.")
         return
 
     current_labels = {lbl["name"] for lbl in (pr.get("labels") or [])}
