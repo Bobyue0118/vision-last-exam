@@ -21,7 +21,7 @@ OLD_HEAD = "b" * 40
 REPO = "example/vle"
 TASK = "bio-fixture-001"
 LABELS = [
-    "new-task", "task-fix", "infra", "waiting-on-author", "waiting-on-reviewer", "ready-to-merge"
+    "new-task", "task-fix", "infra", "waiting-on-author", "waiting-on-reviewer", "ready-to-merge", "v0.2-candidate"
 ]
 FAKE_GH = r'''#!/usr/bin/env python3
 import json, os, sys
@@ -273,7 +273,13 @@ class QueueWorkflowTests(unittest.TestCase):
         self.assertEqual(self.execute(event="workflow_run", runs=[ci()], wf_path=".github/workflows/other.yml"), [])
 
     def test_green_exact_head_approval_is_ready(self):
-        self.assert_state(self.execute(event="review_bridge", runs=[ci()], reviews=[review()]), "ready-to-merge", card_optional=True)
+        self.assert_state(self.execute(event="review_bridge", runs=[ci()], reviews=[review()]), "v0.2-candidate", card_optional=True)
+        reg = {"releases": {"v0.1": {"tasks": {TASK: {"git_tree": "1234567"}}}}}
+        self.assert_state(
+            self.execute(event="review_bridge", initial_labels=("task-fix",), registry_obj=reg, runs=[ci()], reviews=[review()]),
+            "ready-to-merge",
+            card_optional=True,
+        )
 
     def test_review_while_ci_fails_does_not_override_ci(self):
         _, card = self.assert_state(self.execute(event="review_bridge", runs=[ci("failure")],
@@ -293,9 +299,10 @@ class QueueWorkflowTests(unittest.TestCase):
                                        review_state="changes_requested"), "waiting-on-author", card_optional=True)
 
     def test_sync_on_push_clears_previous_ready_label(self):
-        edits, _ = self.assert_state(self.execute(event="pr_bridge", queue=["ready-to-merge"],
-                                                  runs=[ci(sha=OLD_HEAD)], reviews=[review(sha=OLD_HEAD)]), None)
-        self.assertTrue(any("--remove-label" in e and "ready-to-merge" in e for e in edits))
+        for prev_lbl in ("ready-to-merge", "v0.2-candidate"):
+            edits, _ = self.assert_state(self.execute(event="pr_bridge", queue=[prev_lbl],
+                                                      runs=[ci(sha=OLD_HEAD)], reviews=[review(sha=OLD_HEAD)]), None)
+            self.assertTrue(any("--remove-label" in e and prev_lbl in e for e in edits))
 
     def test_frozen_task_pr_auto_labeled_task_fix_and_routed(self):
         reg = {"releases": {"v0.1": {"tasks": {TASK: {"git_tree": "1234567"}}}}}
@@ -339,10 +346,10 @@ class QueueWorkflowTests(unittest.TestCase):
         _, card2 = self.assert_state(m2, "waiting-on-reviewer", assigned=False)
         self.assertIn("`1 / 2`", card2)
 
-        # 3. 2 distinct approvals on current head promotes to ready-to-merge
+        # 3. 2 distinct approvals on current head promotes new-task to open v0.2-candidate pool
         m3 = self.execute(event="review_bridge", reviewers_toml=toml_two, runs=[ci()],
                           reviews=[review("APPROVED", user="rev1"), review("APPROVED", user="rev2")])
-        _, card3 = self.assert_state(m3, "ready-to-merge")
+        _, card3 = self.assert_state(m3, "v0.2-candidate")
         self.assertIn("`2 / 2`", card3)
 
     def test_unaffiliated_external_approval_is_ignored(self):
@@ -427,18 +434,30 @@ class QueueWorkflowTests(unittest.TestCase):
         maintainers = cfg.get("merge_maintainers", [])
         self.assertTrue(maintainers)
         approvals = [review(user=f"collaborator{i}") for i in range(cfg["required_approvals"])]
+        # 1. Approved task-fix PR routes to ready-to-merge and assigns merge maintainers.
+        reg = {"releases": {"v0.1": {"tasks": {TASK: {"git_tree": "1234567"}}}}}
         mutations = self.execute(
-            event="review_bridge", reviewers_toml=raw, runs=[ci()], reviews=approvals,
+            event="review_bridge", initial_labels=("task-fix",), registry_obj=reg,
+            reviewers_toml=raw, runs=[ci()], reviews=approvals,
         )
         edits, _ = self.assert_state(mutations, "ready-to-merge")
         for login in maintainers:
             self.assertTrue(any("--add-assignee" in e and login in e for e in edits))
+        # 2. Approved new-task PR enters open v0.2-candidate pool without early merge-maintainer assignment.
+        m_new = self.execute(
+            event="review_bridge", reviewers_toml=raw, runs=[ci()], reviews=approvals,
+        )
+        edits_new, _ = self.assert_state(m_new, "v0.2-candidate")
+        self.assertFalse(any("--add-assignee" in e for e in edits_new))
 
     def test_ready_to_merge_assigns_merge_maintainer_and_clears_on_push(self):
         toml_m = 'reviewers_per_pr = 2\nrequired_approvals = 2\ndefault = ["rev1", "rev2"]\nmerge_maintainers = ["YihDu"]\n'
-        # 2/2 approvals -> assigns YihDu
+        reg = {"releases": {"v0.1": {"tasks": {TASK: {"git_tree": "1234567"}}}}}
+        # 2/2 approvals on task-fix -> ready-to-merge + assigns YihDu
         m1 = self.execute(
             event="review_bridge",
+            initial_labels=("task-fix",),
+            registry_obj=reg,
             reviewers_toml=toml_m,
             runs=[ci()],
             reviews=[review("APPROVED", user="rev1"), review("APPROVED", user="rev2")],
@@ -449,6 +468,8 @@ class QueueWorkflowTests(unittest.TestCase):
         # New push resets approvals -> unassigns YihDu
         m2 = self.execute(
             event="pr_bridge",
+            initial_labels=("task-fix",),
+            registry_obj=reg,
             reviewers_toml=toml_m,
             queue=["ready-to-merge"],
             assignees=("YihDu",),
@@ -481,13 +502,13 @@ class QueueWorkflowTests(unittest.TestCase):
     def test_sticky_card_shows_merge_target_for_task_fix_and_new_task(self):
         m_new = self.execute(event="workflow_run", runs=[ci()])
         _, card_new = self.assert_state(m_new, "waiting-on-reviewer", assigned=True)
-        self.assertIn("| **Merge Target** | `v0.2`", card_new)
+        self.assertIn("| **Evaluation Pool** | `v0.2-candidate`", card_new)
         self.assertIn("docs/TASK_DESIGN.md", card_new)
 
         reg = {"releases": {"v0.1": {"tasks": {TASK: {"git_tree": "1234567"}}}}}
         m_fix = self.execute(event="workflow_run", initial_labels=(), registry_obj=reg, runs=[ci()])
         _, card_fix = self.assert_state(m_fix, "waiting-on-reviewer", assigned=True)
-        self.assertIn("| **Merge Target** | `v0.2`", card_fix)
+        self.assertIn("| **Merge Target** | `v0.2-candidates`", card_fix)
 
 
     def test_v02_borderline_2_of_2_enters_ready_to_merge_keeping_label(self):
@@ -498,10 +519,10 @@ class QueueWorkflowTests(unittest.TestCase):
         )
         edits = [x["args"] for x in m if x["args"][:2] == ["pr", "edit"]]
         card = next(x["payload"]["body"] for x in m if (x["payload"] or {}).get("body"))
-        self.assertTrue(any("--add-label" in e and "ready-to-merge" in e for e in edits))
-        self.assertTrue(any("--add-assignee" in e and "owner" in e for e in edits))
+        self.assertTrue(any("--add-label" in e and "v0.2-candidate" in e for e in edits))
+        self.assertFalse(any("--add-assignee" in e and "owner" in e for e in edits))
         self.assertFalse(any("--remove-label" in e and "v0.2-borderline" in e for e in edits))
-        self.assertIn("| **Queue State** | `ready-to-merge (v0.2-borderline)` |", card)
+        self.assertIn("| **Queue State** | `v0.2-candidate (v0.2-borderline)` |", card)
 
     def test_v02_borderline_removed_before_write_shows_standard_ready_state(self):
         m = self.execute(
@@ -509,9 +530,9 @@ class QueueWorkflowTests(unittest.TestCase):
             updated_labels=("new-task",),
             reviewers_toml='default = ["human"]\nmerge_maintainers = ["owner"]\n',
         )
-        edits, card = self.assert_state(m, "ready-to-merge")
-        self.assertTrue(any("--add-assignee" in e and "owner" in e for e in edits))
-        self.assertIn("| **Queue State** | `ready-to-merge` |", card)
+        edits, card = self.assert_state(m, "v0.2-candidate")
+        self.assertFalse(any("--add-assignee" in e and "owner" in e for e in edits))
+        self.assertIn("| **Queue State** | `v0.2-candidate` |", card)
 
     def test_hold_design_added_before_write_clears_queue_without_routing(self):
         m = self.execute(
@@ -541,11 +562,11 @@ class QueueWorkflowTests(unittest.TestCase):
         edits = [x["args"] for x in m if x["args"][:2] == ["pr", "edit"]]
         card = next(x["payload"]["body"] for x in m if (x["payload"] or {}).get("body"))
         self.assertTrue(any("--remove-label" in e and "waiting-on-reviewer" in e for e in edits))
-        self.assertTrue(any("--add-label" in e and "ready-to-merge" in e for e in edits))
-        self.assertTrue(any("--add-assignee" in e and "YihDu" in e for e in edits))
+        self.assertTrue(any("--add-label" in e and "v0.2-candidate" in e for e in edits))
+        self.assertFalse(any("--add-assignee" in e and "YihDu" in e for e in edits))
         self.assertFalse(any("--remove-label" in e and "v0.2-borderline" in e for e in edits))
-        self.assertIn("| **Queue State** | `ready-to-merge (v0.2-borderline)` |", card)
-        self.assertIn("| **Merge Target** | `v0.2`", card)
+        self.assertIn("| **Queue State** | `v0.2-candidate (v0.2-borderline)` |", card)
+        self.assertIn("| **Evaluation Pool** | `v0.2-candidate`", card)
         self.assertIn("`2 / 2`", card)
 
     def test_new_task_missing_pr_evidence_holds_without_assigning_reviewers(self):
@@ -792,18 +813,19 @@ class QueueWorkflowTests(unittest.TestCase):
         self.assertIn("`1 / 2`", card2)
         self.assertNotIn("2nd reviewer auto-assigned", card2)
 
-        # Final: after 2/2 approvals, transitions to ready-to-merge and assigns merge maintainer.
+        # Final: after 2/2 approvals on new-task, transitions to open v0.2-candidate pool without early merge-maintainer assignment.
         secondary = stage2_revs[0]
         m3 = self.execute(
             event="review_bridge",
             queue=["waiting-on-reviewer"],
+            assignees=("YihDu",),
             runs=[ci()],
             reviews=[review("APPROVED", user=primary), review("APPROVED", user=secondary)],
             reviewers_toml=toml_staged,
         )
-        self.assert_state(m3, "ready-to-merge", assigned=False)
+        self.assert_state(m3, "v0.2-candidate", assigned=False)
         edits3 = [x["args"] for x in m3 if x["args"][:2] == ["pr", "edit"]]
-        self.assertTrue(any("--add-assignee" in e and "YihDu" in e for e in edits3))
+        self.assertTrue(any("--remove-assignee" in e and "YihDu" in e for e in edits3))
 
     def test_staged_review_bounce_rerequests_only_engaged_stage_reviewers(self):
         toml_staged = (
@@ -984,9 +1006,12 @@ class QueueWorkflowTests(unittest.TestCase):
             mod.load_reviewer_config = orig_cfg
 
     def test_ready_to_merge_retargets_base_from_main_to_v02(self):
-        # 1. PR targeting main retargets automatically to v0.2 once ready-to-merge.
+        reg = {"releases": {"v0.1": {"tasks": {TASK: {"git_tree": "1234567"}}}}}
+        # 1. task-fix PR targeting main retargets automatically to v0.2-candidates once ready-to-merge.
         m1 = self.execute(
             event="review_bridge",
+            initial_labels=("task-fix",),
+            registry_obj=reg,
             queue=["waiting-on-reviewer"],
             runs=[ci()],
             reviews=[review("APPROVED")],
@@ -997,22 +1022,39 @@ class QueueWorkflowTests(unittest.TestCase):
             x["payload"] for x in m1
             if x["args"][0] == "api" and x["args"][1].endswith("/pulls/42") and "PATCH" in x["args"]
         ]
-        self.assertEqual(patches1, [{"base": "v0.2"}])
-        self.assertIn("base branch set to `v0.2`", card1)
+        self.assertEqual(patches1, [{"base": "v0.2-candidates"}])
+        self.assertIn("base branch set to `v0.2-candidates`", card1)
 
-        # 2. PR already targeting v0.2 does not issue a redundant PATCH.
+        # 2. task-fix PR already targeting v0.2-candidates does not issue a redundant PATCH.
         m2 = self.execute(
             event="review_bridge",
+            initial_labels=("task-fix",),
+            registry_obj=reg,
             queue=["waiting-on-reviewer"],
             runs=[ci()],
             reviews=[review("APPROVED")],
-            base_ref="v0.2",
+            base_ref="v0.2-candidates",
         )
         patches2 = [
             x["payload"] for x in m2
             if x["args"][0] == "api" and x["args"][1].endswith("/pulls/42") and "PATCH" in x["args"]
         ]
         self.assertEqual(patches2, [])
+
+        # 3. new-task PR reaching 2/2 enters v0.2-candidate and NEVER retargets base away from main.
+        m3 = self.execute(
+            event="review_bridge",
+            queue=["waiting-on-reviewer"],
+            runs=[ci()],
+            reviews=[review("APPROVED")],
+            base_ref="main",
+        )
+        self.assert_state(m3, "v0.2-candidate", assigned=False)
+        patches3 = [
+            x["payload"] for x in m3
+            if x["args"][0] == "api" and x["args"][1].endswith("/pulls/42") and "PATCH" in x["args"]
+        ]
+        self.assertEqual(patches3, [])
 
     def test_stale_ai_needs_fix_label_is_cleared_when_entering_reviewer_queue(self):
         # 1. Active bounce keeps `ai:needs-fix` while in `waiting-on-author`.

@@ -83,6 +83,16 @@ class DigestTests(unittest.TestCase):
         self.assertIn("**Waiting on Reviewer**: `1`", text)
         self.assertIn("**Untriaged**: `1`", text)
 
+    def test_v02_candidate_open_pool_is_classified_as_held_not_untriaged(self):
+        text = self.render(
+            pr(10, "new-task", "v0.2-candidate"),
+            pr(11, "new-task", "v0.2-candidate", "v0.2-borderline"),
+        )
+        self.assertIn("**Held**: `2`", text)
+        self.assertIn("**Untriaged**: `0`", text)
+        self.assertIn("| `v0.2-candidate` | [#10]", text)
+        self.assertIn("| `v0.2-candidate (v0.2-borderline)` | [#11]", text)
+
     def test_no_actionable_pr_skips_summary(self):
         self.assertEqual(self.render(pr(1, "waiting-on-author"), pr(2, "infra"), pr(3, draft=True)), "")
 

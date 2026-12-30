@@ -55,6 +55,7 @@ _HEADER_OR_META_LINE_RE = re.compile(
     r"(?i)^\s*(?:#{1,6}\s+|(?:[-+]\s+)?(?:mode|task|pr|category|review)\s*:)"
 )
 _FENCE_OPEN_RE = re.compile(r"^\s*(`{3,}|~{3,})")
+STAGING_BRANCH = "v0.2-candidates"
 
 CANONICAL_LABELS = {
     "new-task": ("0E8A16", "Community contribution adding a new Harbor task"),
@@ -63,9 +64,10 @@ CANONICAL_LABELS = {
     "waiting-on-author": ("E99695", "CI failed or reviewer requested changes; action on PR author"),
     "waiting-on-reviewer": ("FBCA04", "Automated CI passed; ready for human reviewers"),
     "ready-to-merge": ("2CBE4E", "CI passed and required reviewers approved; ready for squash merge"),
+    "v0.2-candidate": ("1D76DB", "Passed 2/2 review; held open in pre-release v0.2 evaluation pool"),
 }
 
-QUEUE_LABELS = ("waiting-on-author", "waiting-on-reviewer", "ready-to-merge")
+QUEUE_LABELS = ("waiting-on-author", "waiting-on-reviewer", "ready-to-merge", "v0.2-candidate")
 CATEGORY_LABELS = ("new-task", "task-fix", "infra")
 ELIGIBLE_ASSOCIATIONS = {"OWNER", "MEMBER", "COLLABORATOR"}
 
@@ -279,23 +281,27 @@ def ensure_v02_merge_base(
     target_state: str | None,
     dry_run: bool = False,
 ) -> str:
-    """Auto-retarget task-fix / new-task PRs from frozen `main` to `v0.2` once `ready-to-merge`."""
-    if target_state != "ready-to-merge" or category_label not in {"task-fix", "new-task"}:
+    """Auto-retarget `task-fix` PRs from frozen `main` to `v0.2-candidates` once `ready-to-merge`.
+
+    `new-task` PRs enter the open `v0.2-candidate` evaluation pool without early merging,
+    so their base branch is never auto-retargeted away from `main`.
+    """
+    if target_state != "ready-to-merge" or category_label != "task-fix":
         return current_base
     if current_base != "main":
         return current_base
-    print(f"PR #{pr_number}: ready-to-merge -> retargeting base branch 'main' -> 'v0.2'")
+    print(f"PR #{pr_number}: ready-to-merge -> retargeting base branch 'main' -> '{STAGING_BRANCH}'")
     if dry_run:
-        return "v0.2"
+        return STAGING_BRANCH
     try:
         gh_api(
             f"repos/{repo}/pulls/{pr_number}",
             method="PATCH",
-            payload={"base": "v0.2"},
+            payload={"base": STAGING_BRANCH},
         )
-        return "v0.2"
+        return STAGING_BRANCH
     except Exception as exc:
-        print(f"::warning::Failed to retarget PR #{pr_number} base to v0.2: {exc}")
+        print(f"::warning::Failed to retarget PR #{pr_number} base to {STAGING_BRANCH}: {exc}")
         return current_base
 
 
@@ -994,10 +1000,20 @@ def upsert_sticky_overview(
         lines.append(f"| **Touched Tasks ({len(touched_tasks)})** | `{', '.join(touched_tasks)}` ⚠️ (1 PR = 1 Task required) |")
 
     if category_label in {"task-fix", "new-task"}:
-        if base_ref == "v0.2":
-            lines.append("| **Merge Target** | `v0.2` (development/staging branch; base branch set to `v0.2` — official `v0.2.0` release & credit are finalized after full eval) |")
+        if category_label == "new-task":
+            lines.append(
+                "| **Evaluation Pool** | `v0.2-candidate` Open evaluation pool "
+                "(stays open after `2/2` review without early merge; tasks selected after full benchmark eval merge into `main` for Official Release `v0.2.0`) |"
+            )
+        elif base_ref in {STAGING_BRANCH, "v0.2"}:
+            lines.append(
+                f"| **Merge Target** | `{base_ref}` (pre-release staging branch; base branch set to `{base_ref}` — ships in Official Release `v0.2.0`) |"
+            )
         else:
-            lines.append("| **Merge Target** | `v0.2` development/staging branch (auto-retargets from `main` to `v0.2` once `ready-to-merge`; official `v0.2.0` release selection happens after full eval) |")
+            lines.append(
+                f"| **Merge Target** | `{STAGING_BRANCH}` pre-release staging branch "
+                f"(auto-retargets from `main` to `{STAGING_BRANCH}` once `ready-to-merge`) |"
+            )
         if missing_evidence:
             lines.append(
                 "| **Pre-Screen Gate** | ❌ Missing PR evidence: "
@@ -1326,9 +1342,10 @@ def handle_pr(
         if event_kind == "review_requested" and verdict != "APPROVED":
             target = "waiting-on-reviewer"
         elif verdict == "APPROVED":
-            # Both Strong Accept and v0.2-borderline 2/2 PRs merge into v0.2 staging
-            # (preserving the v0.2-borderline label as the curation pool tag).
-            target = "ready-to-merge"
+            # New tasks stay open in the `v0.2-candidate` evaluation pool (preserving
+            # `v0.2-borderline` when present) until final post-eval release selection;
+            # existing-task `task-fix` repairs route to `ready-to-merge`.
+            target = "v0.2-candidate" if category_label == "new-task" else "ready-to-merge"
         elif verdict == "CHANGES_REQUESTED":
             target = "waiting-on-author"
         elif evidence_blocked or ai_bounce_blocked:
@@ -1337,7 +1354,7 @@ def handle_pr(
             target = "waiting-on-reviewer"
 
     remove_extra = list(remove_cat)
-    if target in ("waiting-on-reviewer", "ready-to-merge") and "ai:needs-fix" in current_labels:
+    if target in ("waiting-on-reviewer", "ready-to-merge", "v0.2-candidate") and "ai:needs-fix" in current_labels:
         remove_extra.append("ai:needs-fix")
 
     set_queue_state(
@@ -1426,6 +1443,13 @@ def handle_pr(
             seen_disp.add(u.lower())
             display_reviewers.append(u)
 
+    if target == "v0.2-candidate" and borderline:
+        display_queue_state = "v0.2-candidate (v0.2-borderline)"
+    elif target == "ready-to-merge" and borderline:
+        display_queue_state = "ready-to-merge (v0.2-borderline)"
+    else:
+        display_queue_state = target or "pending-ci"
+
     upsert_sticky_overview(
         repo,
         pr_number,
@@ -1434,7 +1458,7 @@ def handle_pr(
         category_label=category_label,
         ci_conclusion=ci_conclusion,
         ci_run_url=ci_run_url,
-        queue_state="ready-to-merge (v0.2-borderline)" if borderline else (target or "pending-ci"),
+        queue_state=display_queue_state,
         assigned_reviewers=display_reviewers,
         approval_count=approval_count,
         required_approvals=required_approvals,

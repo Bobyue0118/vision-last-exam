@@ -168,7 +168,8 @@ def main() -> int:
     open_issues = fetch_paginated(f"{base_api}/issues?state=open", token)
     merged_v02_prs = [
         pr
-        for pr in fetch_paginated(f"{base_api}/pulls?state=closed&base=v0.2", token, max_pages=5)
+        for br in ("v0.2-candidates", "v0.2")
+        for pr in fetch_paginated(f"{base_api}/pulls?state=closed&base={br}", token, max_pages=5)
         if pr.get("merged_at")
     ]
     open_prs = fetch_paginated(f"{base_api}/pulls?state=open", token)
@@ -177,7 +178,7 @@ def main() -> int:
     print(f"Planned actions: close={len(to_close)}, unassign={len(to_unassign)}")
 
     for iss_num, pr_num in to_close:
-        print(f"[CLOSE] Issue #{iss_num} <- merged v0.2 PR #{pr_num}")
+        print(f"[CLOSE] Issue #{iss_num} <- merged v0.2-candidates PR #{pr_num}")
         if not args.dry_run:
             gh_request(
                 f"{base_api}/issues/{iss_num}/comments",
@@ -185,7 +186,7 @@ def main() -> int:
                 method="POST",
                 payload={
                     "body": (
-                        f"Fixed on branch `v0.2` via #{pr_num}. Closing this issue automatically "
+                        f"Fixed on branch `v0.2-candidates` via #{pr_num}. Closing this issue automatically "
                         "(GitHub only auto-closes linked issues when merging into default branch `main`)."
                     )
                 },

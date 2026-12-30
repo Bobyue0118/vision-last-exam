@@ -90,9 +90,12 @@ def main() -> int:
             "reviewers": reviewers,
             "age": age_days(pr["updated_at"], now),
         }
-        # Design holds suspend routing. A borderline PR can still need review or author action.
+        # Design holds suspend routing. A borderline or v0.2-candidate PR is held in the pool once review completes.
         if "design-todo" in labels:
             held.append(("design-todo", entry))
+        elif "v0.2-candidate" in labels and labels.isdisjoint({"waiting-on-reviewer", "waiting-on-author"}):
+            pool_tag = "v0.2-candidate (v0.2-borderline)" if "v0.2-borderline" in labels else "v0.2-candidate"
+            held.append((pool_tag, entry))
         elif "v0.2-borderline" in labels and labels.isdisjoint({"waiting-on-reviewer", "waiting-on-author"}):
             held.append(("v0.2-borderline", entry))
         elif "ready-to-merge" in labels and "v0.2-borderline" not in labels:

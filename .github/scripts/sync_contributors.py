@@ -24,7 +24,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_REPO = "vision-last-exam/vision-last-exam"
-TARGET_BRANCHES = ("main", "v0.2")
+TARGET_BRANCHES = ("main", "v0.2-candidates", "v0.2")
 
 START_MARKER = "<!-- OPEN_SOURCE_CONTRIBUTORS:START -->"
 END_MARKER = "<!-- OPEN_SOURCE_CONTRIBUTORS:END -->"

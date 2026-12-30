@@ -21,7 +21,7 @@ jobs:
           days-before-issue-stale: -1
           days-before-issue-close: -1
           only-pr-labels: "waiting-on-author"
-          exempt-pr-labels: "design-todo,v0.2-borderline,ready-to-merge,infra"
+          exempt-pr-labels: "design-todo,v0.2-candidate,v0.2-borderline,ready-to-merge,infra"
           days-before-pr-stale: 2
           days-before-pr-close: 2
           stale-pr-label: "stale"

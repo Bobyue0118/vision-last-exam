@@ -3,7 +3,7 @@ name: v0.2 Issue Sync
 on:
   push:
     branches:
-      - v0.2
+      - v0.2-candidates
   workflow_run:
     workflows: ["PR Queue & Reviewer Routing"]
     types: [completed]
