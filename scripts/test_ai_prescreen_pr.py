@@ -238,6 +238,7 @@ class AiPrescreenTests(unittest.TestCase):
             "missing_or_subjective_gt_provenance",
             "tabular_ml_anchor_solvable",
             "saturated_static_classification_wrapper",
+            "near_saturated_independent_stacking",
             "prompt_verifier_mismatch_or_edge_bug",
             "shortcut_or_high_random_baseline",
             "visible_leak_or_face_policy_conflict",
@@ -682,7 +683,53 @@ class AiPrescreenTests(unittest.TestCase):
         self.assertIsNotNone(m)
         rubric_codes = {c.strip() for c in m.group(1).split("|") if c.strip()}
         self.assertEqual(rubric_codes, ap.SUBSTANTIVE_REJECT_CODES | ap.BOUNCE_ONLY_CODES)
-        self.assertEqual(len(rubric_codes), 14)
+        self.assertEqual(len(rubric_codes), 15)
+
+    def test_near_saturated_independent_stacking_enforces_numeric_guard(self):
+        def _verdict(issue_text: str) -> dict:
+            return {
+                "recommendation": "BOUNCE_FOR_FIX",
+                "provisional_tier": "Reject",
+                "confidence": "high",
+                "actionable_fixes": [
+                    {
+                        "code": "near_saturated_independent_stacking",
+                        "rule_ref": "TASK_DESIGN.md §2.3 #1",
+                        "location": "PR description",
+                        "issue": issue_text,
+                        "how_to_fix": "Strengthen the visual bottleneck instead of stacking large independent batches.",
+                    }
+                ],
+            }
+
+        # Valid auto-close cases: explicit independent + all-or-nothing/stacking/reward=0 + X/N >= 90% (N >= 15, X < N)
+        for ok_issue in (
+            "Frontier model reached 199/200 (99.5%) on independent items with reward=0 from 1 slip.",
+            "Self-eval scored 29/30 (96.7%) across 30 independent samples under all-or-nothing grading.",
+            "Model passed 14/15 (93.3%) independent windows under exact-match stacking.",
+            "Exact 90% boundary: 18/20 (90.0%) on independent items with reward = 0.",
+        ):
+            v = _verdict(ok_issue)
+            self.assertTrue(ap.should_auto_close_reject(v), ok_issue)
+            self.assertEqual(ap.select_ai_tier_label(v), "ai:reject", ok_issue)
+
+        # Rejected from auto-close (downgraded to ai:needs-fix):
+        # N < 15, < 90%, 100% pass (X==N), bare % without X/N, year/frame ratios, coupled tasks, or missing independent/stacking context.
+        for blocked_issue in (
+            "Frontier model reached 9/10 (90.0%) on a small 10-item independent batch with reward=0.",
+            "Frontier model reached 17/20 (85.0%) on independent items under all-or-nothing grading.",
+            "Frontier model reached 13/15 (86.7%) on independent items under all-or-nothing grading.",
+            "Frontier model scored 20/20 (100%) on independent items under all-or-nothing grading.",
+            "Frontier model achieved 96.7% accuracy on independent items with reward=0 without citing X/N.",
+            "2025/2026 cohort scored 13/15 on independent items under all-or-nothing grading.",
+            "20/20 correct, 29/30 frames visible on independent items with reward=0.",
+            "19/20 coupled shuffle steps under all-or-nothing grading with reward=0.",
+            "199/200 accuracy with reward=0 from 1 slip.",
+            "199/200 across 200 independent items.",
+        ):
+            v = _verdict(blocked_issue)
+            self.assertFalse(ap.should_auto_close_reject(v), blocked_issue)
+            self.assertEqual(ap.select_ai_tier_label(v), "ai:needs-fix", blocked_issue)
 
     def test_apply_prescreen_result_bounces_without_closing_for_contrived_output_gate(self):
         bundle = {"number": 88, "author": "dave", "head_sha": "e" * 40, "labels": ["new-task"]}

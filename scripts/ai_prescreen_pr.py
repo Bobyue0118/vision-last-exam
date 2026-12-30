@@ -64,6 +64,7 @@ SUBSTANTIVE_REJECT_CODES = {
     "missing_or_subjective_gt_provenance",
     "tabular_ml_anchor_solvable",
     "saturated_static_classification_wrapper",
+    "near_saturated_independent_stacking",
     "prompt_verifier_mismatch_or_edge_bug",
     "shortcut_or_high_random_baseline",
     "visible_leak_or_face_policy_conflict",
@@ -418,6 +419,47 @@ def _has_saturated_accuracy_evidence(text: str) -> bool:
     return False
 
 
+_NON_ACCURACY_FRAC_UNIT_RE = re.compile(
+    r"^\s*(?:frames?|fps|px|pixels?|hz|khz|mhz|mm|cm|m|km|sec|secs|seconds?|ms|mb|mib|kb|gb|cohort|cohorts|year|years)\b",
+    re.I,
+)
+_COUPLED_PROCESS_RE = re.compile(
+    r"\b(?:coupled|shuffle|hyper[- ]?capacity|state[- ]?tracking|trajectory|trajectories)\b",
+    re.I,
+)
+_INDEPENDENT_ITEM_RE = re.compile(r"\bindependent\b", re.I)
+_STACKING_OR_AON_RE = re.compile(
+    r"(?:\ball[- ]?or[- ]?nothing\b|\bstack(?:ed|ing)?\b|\bexact[- ]?match\b|\breward\s*=\s*0(?:\.0)?\b)",
+    re.I,
+)
+
+
+def _has_near_saturated_stacking_evidence(text: str) -> bool:
+    """Return True iff text unambiguously cites independent-item all-or-nothing stacking with X/N >= 90% (N >= 15, X < N).
+
+    Fails closed on coupled-process terms, missing independent/stacking context,
+    year/unit fractions (e.g. 2025/2026 cohort, 29/30 frames), or any 100% full-pass fraction.
+    """
+    if _COUPLED_PROCESS_RE.search(text):
+        return False
+    if not (_INDEPENDENT_ITEM_RE.search(text) and _STACKING_OR_AON_RE.search(text)):
+        return False
+    qualifying = False
+    for m in re.finditer(r"\b(\d{1,4})\s*/\s*(\d{1,4})\b", text):
+        num, den = int(m.group(1)), int(m.group(2))
+        if den < 2 or den >= 1900 or num > den:
+            continue
+        if _NON_ACCURACY_FRAC_UNIT_RE.match(text[m.end() :]):
+            continue
+        if num == den:
+            # Fail closed if a full-pass accuracy fraction (e.g. 20/20) is present;
+            # 100%-pass tasks belong to bounce-only Gate 8 (saturated_frontier_eval).
+            return False
+        if den >= 15 and (num / den) >= 0.90:
+            qualifying = True
+    return qualifying
+
+
 def _has_grounded_substantive_fix(fixes: list[dict]) -> bool:
     for fx in fixes:
         raw_code = fx.get("code")
@@ -431,6 +473,8 @@ def _has_grounded_substantive_fix(fixes: list[dict]) -> bool:
         if code not in SUBSTANTIVE_REJECT_CODES or not issue or not loc:
             continue
         if code == "saturated_static_classification_wrapper" and not _has_saturated_accuracy_evidence(issue):
+            continue
+        if code == "near_saturated_independent_stacking" and not _has_near_saturated_stacking_evidence(issue):
             continue
         return True
     return False

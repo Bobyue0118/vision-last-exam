@@ -13,7 +13,7 @@ jobs:
   stale-prs:
     runs-on: ubuntu-latest
     steps:
-      - name: Remind at 3 days and close after 7 days total inactivity on waiting-on-author PRs
+      - name: Remind at 2 days and close after 4 days total inactivity on waiting-on-author PRs
         uses: actions/stale@v9
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
@@ -22,17 +22,17 @@ jobs:
           days-before-issue-close: -1
           only-pr-labels: "waiting-on-author"
           exempt-pr-labels: "design-todo,v0.2-borderline,ready-to-merge,infra"
-          days-before-pr-stale: 3
-          days-before-pr-close: 4
+          days-before-pr-stale: 2
+          days-before-pr-close: 2
           stale-pr-label: "stale"
           remove-pr-stale-when-updated: true
           operations-per-run: 50
           stale-pr-message: >-
-            Hi! This PR has been in `waiting-on-author` with no updates for 3 days.
-            Please push a fix or leave a brief reply within the next 4 days to keep it open —
+            Hi! This PR has been in `waiting-on-author` with no updates for 2 days.
+            Please push a fix or leave a brief reply within the next 2 days to keep it open —
             otherwise it will be closed automatically to keep the review queue tidy.
             (You can always reply or request reopening later!)
           close-pr-message: >-
-            Closing this PR after 7 days of inactivity in `waiting-on-author`.
+            Closing this PR after 4 days of inactivity in `waiting-on-author`.
             If you're ready to continue or believe this was closed by mistake,
             please reply directly in this thread and a maintainer will reopen it right away.
