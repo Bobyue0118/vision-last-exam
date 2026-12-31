@@ -1,0 +1,79 @@
+Only A to B correspondence, no attempt to infer any ending.
+B in A order, one-based. [15, 2, 16, 7, 18, 10, 12, 11, 9, 5, 17, 20, 4, 3, 13, 6, 1, 14, 8, 19]
+movement duration 0 /20. Wrong A rows [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+front first 1 /20. Wrong A rows [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20]
+front last 2 /20. Wrong A rows [2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+front middle 0 /20. Wrong A rows [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+front bag 1 /20. Wrong A rows [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+front motion 7 /20. Wrong A rows [2, 3, 4, 6, 8, 9, 12, 13, 15, 16, 18, 19, 20]
+front warp absolute 12 /20. Wrong A rows [2, 4, 8, 9, 12, 18, 19, 20]
+front warp demeaned 17 /20. Wrong A rows [2, 8, 20]
+profile first 3 /20. Wrong A rows [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 17, 18, 19]
+profile last 2 /20. Wrong A rows [1, 2, 3, 4, 5, 6, 8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+profile middle 3 /20. Wrong A rows [1, 2, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20]
+profile bag 2 /20. Wrong A rows [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20]
+profile motion 8 /20. Wrong A rows [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18]
+profile warp absolute 9 /20. Wrong A rows [2, 4, 5, 8, 9, 10, 11, 12, 16, 18, 20]
+profile warp demeaned 18 /20. Wrong A rows [2, 8]
+27 common one-frame perturbations of entry, vowel and release. Number of matches before correcting inferred now: [(17, 4), (18, 4), (19, 17), (20, 2)]
+front none 17
+front final 16
+front initial 20
+side none 18
+side final 18
+side initial 20
+both none 16
+both final 18
+both initial 20
+Second best assignment (32.79977977748221, [2, 20]) vs 32.781525008610565
+Constraints alone, surviving perfect matchings 348364800
+front [(13, 1), (14, 2), (15, 1), (16, 1), (17, 5), (20, 2)] median 17.0
+side [(15, 3), (16, 4), (18, 3), (20, 2)] median 16.0
+both [(16, 6), (17, 4), (20, 2)] median 16.5
+total [(13, 1), (14, 2), (15, 4), (16, 11), (17, 9), (18, 3), (20, 6)] median 16.5
+correct order [15, 2, 16, 7, 18, 10, 12, 11, 9, 5, 17, 20, 4, 3, 13, 6, 1, 14, 8, 19]
+Perfect matching at stride, frames retained, pooling size, view
+2 60 4 side
+2 60 5 front
+2 60 5 side
+2 60 5 both
+2 84 5 front
+2 84 5 both
+Distinct completions before comparing digit shapes 8
+B02 [('set', 'red', '0'), ('set', 'red', '1')]
+B05 [('set', 'red', '0'), ('set', 'red', '1')]
+B07 [('lay', 'green', '8'), ('lay', 'red', '6')]
+B09 [('lay', 'green', '8'), ('lay', 'red', '6')]
+B18 [('bin', 'blue', '8'), ('bin', 'blue', '9')]
+B20 [('bin', 'blue', '8'), ('bin', 'blue', '9')]
+Sorted dispersions [2922278. 4636638. 5509982. 5568907. 5937374. 7224342. 8156611. 8525078.]
+B01 1547 2916
+B02 2263 3719
+B03 2181 2677
+B04 1741 3251
+B05 617 2543
+B06 1059 1624
+B07 2276 4041
+B08 1579 4330
+B09 2013 2331
+B10 1461 5081
+B11 863 2114
+B12 2093 2306
+B13 1206 2108
+B14 1935 3271
+B15 1708 2422
+B16 843 2599
+B17 2195 3107
+B18 2884 4620
+B19 1837 3800
+B20 1529 2520
+Cutoff 40 hits for shifts -2 -1 0 1 2 = 20 20 20 20 20
+Cutoff 45 hits for shifts -2 -1 0 1 2 = 20 20 20 20 20
+Cutoff 50 hits for shifts -2 -1 0 1 2 = 20 20 20 20 20
+Cutoff 55 hits for shifts -2 -1 0 1 2 = 20 20 20 20 20
+Cutoff 60 hits for shifts -2 -1 0 1 2 = 20 20 20 20 20
+Cutoff 65 hits for shifts -2 -1 0 1 2 = 20 20 20 20 20
+Cutoff 70 hits for shifts -2 -1 0 1 2 = 20 20 20 20 20
+Cutoff 75 hits for shifts -2 -1 0 1 2 = 20 20 20 20 20
+Cutoff 80 hits for shifts -2 -1 0 1 2 = 20 20 20 20 20
+Correct action/color/digit triples over 45 settings [(20, 45)]

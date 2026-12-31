@@ -1,0 +1,30 @@
+[
+  {
+    "trial": 1,
+    "model": "GPT-6 via Codex (session default)",
+    "reward": 1,
+    "commands": 20,
+    "tokens": 120,
+    "action": 20,
+    "color": 20,
+    "preposition": 20,
+    "letter": 20,
+    "digit": 20,
+    "ending": 20,
+    "wrong": {}
+  },
+  {
+    "trial": 2,
+    "model": "GPT-6.2 Astra via Codex",
+    "reward": 1,
+    "commands": 20,
+    "tokens": 120,
+    "action": 20,
+    "color": 20,
+    "preposition": 20,
+    "letter": 20,
+    "digit": 20,
+    "ending": 20,
+    "wrong": {}
+  }
+]

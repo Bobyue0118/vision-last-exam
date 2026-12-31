@@ -1,0 +1,39 @@
+schema_version = "1.4"
+artifacts = [{ source = "/workspace/answer.json", destination = "answer.json" }]
+
+[task]
+name = "vle/comm-dispatch-001"
+version = "0.1.0"
+description = "Lipread two shuffled performances and reconcile partial logs with action and color counts grouped by digit."
+keywords = ["vle", "vision", "lipreading", "speech", "alignment"]
+
+[metadata]
+benchmark = "Vision's Last Exam (VLE)"
+domain = "D11 Human Communication"
+capability = "III. Super-Decoding"
+modality = "silent_video"
+source_platform = "Zenodo"
+source_id = "10.5281/zenodo.3736465, s10, first 20 plain prompts and their Lombard renditions"
+source_license = "CC-BY-4.0"
+face_policy = "face_required_physiological"
+audio_removed = true
+video_resolution = "840x608"
+video_fps = 24.0
+video_duration_sec = 70.0
+reward_rule = "Exact reconstruction of all 20 commands in A order, including the unlogged ending."
+
+[agent]
+timeout_sec = 5400
+
+[environment]
+build_timeout_sec = 900
+cpus = 4
+memory_mb = 8192
+storage_mb = 10240
+workdir = "/workspace"
+network_mode = "public"
+
+[verifier]
+timeout_sec = 120
+environment_mode = "shared"
+user = "root"

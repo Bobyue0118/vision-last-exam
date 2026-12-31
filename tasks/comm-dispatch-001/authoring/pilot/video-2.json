@@ -1,0 +1,24 @@
+{
+  "commands": [
+    "place blue with Z 2 now",
+    "set red at V 0 please",
+    "place white with H 1 please",
+    "lay green with Z 8 again",
+    "bin blue by G 8 soon",
+    "set white in B 5 now",
+    "place green in R 2 again",
+    "lay white in X 7 now",
+    "lay red at L 6 please",
+    "set red in D 1 again",
+    "place green with E 9 please",
+    "bin blue at T 9 please",
+    "bin green in N 7 now",
+    "bin white by P 9 again",
+    "bin white by I 7 soon",
+    "set white at R 4 please",
+    "place blue with Q 2 again",
+    "bin red at C 0 please",
+    "set blue in B 5 again",
+    "lay white at A 3 please"
+  ]
+}
