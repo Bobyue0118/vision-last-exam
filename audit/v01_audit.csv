@@ -28,15 +28,15 @@ comm-paper-impressions-001,D11 Human Communication,I. Micro-Perception,silent_vi
 comm-penbarrel-audio-001,D11 Human Communication,III. Super-Decoding,audio_visual,,Pending,,,
 comm-penbarrel-audio-002,D11 Human Communication,III. Super-Decoding,audio_visual,,Pending,,,
 comm-pentail-write-001,D11 Human Communication,III. Super-Decoding,silent_video,#15,Flagged,,,
-comm-phone-back-001,D11 Human Communication,III. Super-Decoding,silent_video,#15,Flagged,,,
-comm-phone-back-002,D11 Human Communication,III. Super-Decoding,silent_video,#15,Flagged,,,
+comm-phone-back-001,D11 Human Communication,III. Super-Decoding,silent_video,#15,Drop,bijiaxihh,The visible gestures do not uniquely determine the digits.,Mapping hand motion to individual keystrokes requires guesswork.
+comm-phone-back-002,D11 Human Communication,III. Super-Decoding,silent_video,#15,Drop,bijiaxihh,The visible gestures do not uniquely determine the final text.,Recovering the hidden character selections requires guessing from language context.
 comm-qwerty-blind-001,D11 Human Communication,III. Super-Decoding,silent_video,#15,Flagged,,,
 comm-signlang-news-001,D11 Human Communication,III. Super-Decoding,silent_video,#117,Drop,bijiaxihh,The video admits multiple valid Chinese translations. Exact matching against one reference rejects equivalent wording.,Difficulty for trained interpreters is also uncertain. See #117.
 forensics-av-forgery-001,D12 Forensics & Authentication,I. Micro-Perception,audio_visual,,Pending,,,
 forensics-ballistics-match-001,D12 Forensics & Authentication,I. Micro-Perception,multi_image,#57,Flagged,,,
 forensics-coin-ping-001,D12 Forensics & Authentication,III. Super-Decoding,audio_visual,#24;#165,Flagged,,,
 forensics-foley-mismatch-001,D12 Forensics & Authentication,I. Micro-Perception,audio_visual,#163,Drop,bijiaxihh,A repeating 380 ms audio pattern identifies all five substituted clips without comparing sounds to visible objects.,The audio-only detector correctly classified all 10 clips. See #163.
-forensics-forensic-splicing-001,D12 Forensics & Authentication,I. Micro-Perception,multi_image,#24,Flagged,,,
+forensics-forensic-splicing-001,D12 Forensics & Authentication,I. Micro-Perception,multi_image,#24,Drop,bijiaxihh,JPEG artifacts alone reveal all nine splice locations.,Recompression error maps suffice without interpreting the scene.
 forensics-keystroke-acoustic-001,D12 Forensics & Authentication,III. Super-Decoding,audio_visual,,Pending,,,
 game-15puzzle-blind-001,D08 Games & Magic,II. Hyper-Capacity,silent_video,#123,Flagged,,,
 game-15puzzle-rapid-001,D08 Games & Magic,II. Hyper-Capacity,silent_video,,Pending,,,
@@ -56,24 +56,24 @@ geo-blast-distance-001,D05 Civil & Earth Sciences,III. Super-Decoding,audio_visu
 geo-disaster-damage-001,D05 Civil & Earth Sciences,I. Micro-Perception,multi_image,#94,Flagged,,,
 geo-floorplan-tour-001,D05 Civil & Earth Sciences,II. Hyper-Capacity,silent_video,,Pending,,,
 geo-geoloc-dslr-001,D05 Civil & Earth Sciences,III. Super-Decoding,multi_image,#24,Flagged,,,
-geo-geolocation-001,D05 Civil & Earth Sciences,III. Super-Decoding,silent_video,,Pending,,,
+geo-geolocation-001,D05 Civil & Earth Sciences,III. Super-Decoding,silent_video,,Drop,bijiaxihh,The footage alone does not establish the parking area's coordinates.,Placing a point inside the lot requires an external map or memorized coordinates.
 geo-hydraulic-jump-001,D05 Civil & Earth Sciences,III. Super-Decoding,silent_video,#43;#47,Flagged,,,
 geo-multicam-layout-001,D05 Civil & Earth Sciences,II. Hyper-Capacity,multi_image,,Pending,,,
 geo-petrography-xpl-001,D05 Civil & Earth Sciences,I. Micro-Perception,multi_image,#24;#73,Flagged,,,
 geo-shaketable-drift-001,D05 Civil & Earth Sciences,III. Super-Decoding,silent_video,#24,Flagged,,,
-geo-tile-hollow-001,D05 Civil & Earth Sciences,III. Super-Decoding,audio_visual,#24;#165,Flagged,,,
+geo-tile-hollow-001,D05 Civil & Earth Sciences,III. Super-Decoding,audio_visual,#24;#165,Drop,bijiaxihh,The task does not require visual evidence.,Audio grouping and low-frequency energy alone classify all ten clips.
 ind-av-lathe-sync-001,D04 Industrial Engineering,I. Micro-Perception,audio_visual,#50,Flagged,,,
 ind-composite-tap-001,D04 Industrial Engineering,III. Super-Decoding,audio_visual,#24;#94;#132,Drop,bijiaxihh,Ground truth cannot be independently verified.,Unreliable ground truth and spatial shortcuts. See #132 and #274.
 ind-machine-fault-av-001,D04 Industrial Engineering,III. Super-Decoding,audio_visual,#57,Flagged,,,
 ind-mig-welding-001,D04 Industrial Engineering,III. Super-Decoding,audio_visual,#24,Flagged,,,
-ind-mvtec-defect-001,D04 Industrial Engineering,I. Micro-Perception,multi_image,#24,Flagged,,,
+ind-mvtec-defect-001,D04 Industrial Engineering,I. Micro-Perception,multi_image,#24,Drop,bijiaxihh,The task bundles ten independent static inspections.,The all-correct rule compounds errors without requiring cross-image reasoning.
 ind-pcb-defect-001,D04 Industrial Engineering,I. Micro-Perception,multi_image,#24,Flagged,,,
 ind-pulley-phase-001,D04 Industrial Engineering,III. Super-Decoding,audio_visual,#24;#127,Flagged,,,
 ind-solder-reflow-001,D04 Industrial Engineering,I. Micro-Perception,silent_video,,Pending,,,
 med-brain-mri-tumor-001,D02 Clinical Medicine,I. Micro-Perception,multi_image,,Drop,bijiaxihh,Independent slice classification requires no cross-image reasoning.,Two evaluated models correctly classified all 12 images.
 med-cardiac-mri-001,D02 Clinical Medicine,I. Micro-Perception,silent_video,,Pending,,,
 med-chest-xray-001,D02 Clinical Medicine,I. Micro-Perception,multi_image,,Pending,,,
-med-ctpa-localize-001,D02 Clinical Medicine,I. Micro-Perception,silent_video,#72,Flagged,,,
+med-ctpa-localize-001,D02 Clinical Medicine,I. Micro-Perception,silent_video,#72,Drop,bijiaxihh,Part of the scored ground truth lacks clinical validation.,Unverified draft annotations contribute to the final F1 score.
 med-dermoscopy-lesion-001,D02 Clinical Medicine,I. Micro-Perception,multi_image,,Pending,,,
 med-ecg-auscultation-001,D02 Clinical Medicine,I. Micro-Perception,audio_visual,,Pending,,,
 med-fundus-dr-001,D02 Clinical Medicine,I. Micro-Perception,multi_image,#24,Flagged,,,
@@ -91,31 +91,31 @@ music-piano-silent-001,D09 Music & Acoustics,III. Super-Decoding,silent_video,,P
 music-piano-silent-002,D09 Music & Acoustics,III. Super-Decoding,silent_video,,Pending,,,
 music-piano-silent-003,D09 Music & Acoustics,III. Super-Decoding,silent_video,,Pending,,,
 music-polyphonic-av-001,D09 Music & Acoustics,III. Super-Decoding,audio_visual,,Pending,,,
-music-ripple-song-001,D09 Music & Acoustics,III. Super-Decoding,silent_video,#15,Flagged,,,
-music-ripple-song-002,D09 Music & Acoustics,III. Super-Decoding,silent_video,#15,Flagged,,,
+music-ripple-song-001,D09 Music & Acoustics,III. Super-Decoding,silent_video,#15,Drop,bijiaxihh,The visible ripples do not uniquely identify the song or excerpt.,The motion loses acoustic detail and provides no absolute time reference.
+music-ripple-song-002,D09 Music & Acoustics,III. Super-Decoding,silent_video,#15,Drop,bijiaxihh,The visible ripples do not uniquely identify the song or excerpt.,The motion loses acoustic detail and provides no absolute time reference.
 phys-balloon-count-001,D01 Physical Sciences,III. Super-Decoding,audio_visual,,Pending,,,
 phys-balloon-count-002,D01 Physical Sciences,III. Super-Decoding,audio_visual,,Pending,,,
-phys-balloon-count-003,D01 Physical Sciences,III. Super-Decoding,audio_visual,,Pending,,,
+phys-balloon-count-003,D01 Physical Sciences,III. Super-Decoding,audio_visual,,Drop,bijiaxihh,The grader can reject semantically correct destinations.,It checks free-text answers against a finite list of aliases.
 phys-chladni-video-001,D01 Physical Sciences,III. Super-Decoding,silent_video,#24,Flagged,,,
 phys-fluid-flow-001,D01 Physical Sciences,III. Super-Decoding,silent_video,#24,Flagged,,,
-phys-focus-distance-001,D01 Physical Sciences,III. Super-Decoding,silent_video,#15,Flagged,,,
+phys-focus-distance-001,D01 Physical Sciences,III. Super-Decoding,silent_video,#15,Drop,bijiaxihh,Absolute distance is underdetermined without calibration.,The same focus changes can correspond to different physical distances.
 phys-hidden-prop-av-001,D01 Physical Sciences,III. Super-Decoding,audio_visual,#24,Flagged,,,
 phys-honeycomb-pressure-001,D01 Physical Sciences,III. Super-Decoding,multi_image,,Pending,,,
 phys-photoelastic-stress-001,D01 Physical Sciences,III. Super-Decoding,silent_video,#24,Flagged,,,
 phys-pour-volume-001,D01 Physical Sciences,III. Super-Decoding,silent_video,#24;#57,Flagged,,,
-phys-pour-volume-002,D01 Physical Sciences,III. Super-Decoding,silent_video,#15,Flagged,,,
+phys-pour-volume-002,D01 Physical Sciences,III. Super-Decoding,silent_video,#15,Drop,bijiaxihh,The visible pour does not uniquely determine the added volume.,Estimating milliliters requires assumptions about cup dimensions and the hidden liquid level.
 phys-tempnoise-read-001,D01 Physical Sciences,I. Micro-Perception,silent_video,,Pending,,,
 phys-windtunnel-wake-001,D01 Physical Sciences,III. Super-Decoding,silent_video,,Pending,,,
 sport-badminton-tension-001,D07 Competitive Sports,III. Super-Decoding,audio_visual,#24;#165,Flagged,,,
-sport-cueball-leave-001,D07 Competitive Sports,III. Super-Decoding,silent_video,#15;#46,Flagged,,,
+sport-cueball-leave-001,D07 Competitive Sports,III. Super-Decoding,silent_video,#15;#46,Drop,bijiaxihh,The observed motion does not uniquely determine the stopping point.,Different spins can produce similar approaches but different final positions.
 sport-snooker-multicushion-001,D07 Competitive Sports,III. Super-Decoding,silent_video,,Pending,,,
 sport-tennis-serve-001,D07 Competitive Sports,III. Super-Decoding,audio_visual,#15;#24;#73;#133,Flagged,,,
 sport-tt-spin-001,D07 Competitive Sports,I. Micro-Perception,silent_video,,Pending,,,
 trans-f1-speed-001,D06 Transportation & Aerospace,III. Super-Decoding,silent_video,#15;#24;#57,Flagged,,,
 trans-fpv-heading-001,D06 Transportation & Aerospace,III. Super-Decoding,silent_video,#24;#57,Flagged,,,
 trans-rail-speed-001,D06 Transportation & Aerospace,III. Super-Decoding,silent_video,#15;#24;#57,Flagged,,,
-trans-rally-speed-001,D06 Transportation & Aerospace,III. Super-Decoding,silent_video,#15;#57,Flagged,,,
-trans-rally-speed-002,D06 Transportation & Aerospace,III. Super-Decoding,silent_video,#15;#57,Flagged,,,
+trans-rally-speed-001,D06 Transportation & Aerospace,III. Super-Decoding,silent_video,#15;#57,Drop,bijiaxihh,Monocular motion leaves absolute speed underdetermined.,Converting image motion to speed requires an unverified assumption about scale.
+trans-rally-speed-002,D06 Transportation & Aerospace,III. Super-Decoding,silent_video,#15;#57,Drop,bijiaxihh,Monocular motion leaves absolute speed underdetermined.,Converting image motion to speed requires an unverified assumption about scale.
 trans-rover-slip-001,D06 Transportation & Aerospace,III. Super-Decoding,silent_video,#138,Flagged,,,
 trans-superzoom-text-001,D06 Transportation & Aerospace,I. Micro-Perception,silent_video,#166,Flagged,,,
 trans-superzoom-text-002,D06 Transportation & Aerospace,I. Micro-Perception,silent_video,,Pending,,,
