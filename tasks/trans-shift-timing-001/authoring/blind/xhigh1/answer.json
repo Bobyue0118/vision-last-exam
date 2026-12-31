@@ -1,0 +1,146 @@
+[
+  {
+    "audio": 7,
+    "delays": [
+      3,
+      -6
+    ],
+    "start": 1.848,
+    "upshifts": [
+      3.82
+    ]
+  },
+  {
+    "audio": 6,
+    "delays": [
+      -9,
+      13
+    ],
+    "start": 0.21,
+    "upshifts": [
+      2.385,
+      3.255
+    ]
+  },
+  {
+    "audio": 9,
+    "delays": [
+      4,
+      14
+    ],
+    "start": 1.84,
+    "upshifts": [
+      2.91
+    ]
+  },
+  {
+    "audio": 10,
+    "delays": [
+      3,
+      2
+    ],
+    "start": 0.919,
+    "upshifts": [
+      1.24
+    ]
+  },
+  {
+    "audio": 2,
+    "delays": [
+      8,
+      13
+    ],
+    "start": 1.769,
+    "upshifts": [
+      2.845
+    ]
+  },
+  {
+    "audio": 4,
+    "delays": [
+      10,
+      11
+    ],
+    "start": 0.235,
+    "upshifts": []
+  },
+  {
+    "audio": 3,
+    "delays": [
+      0,
+      -6
+    ],
+    "start": 1.98,
+    "upshifts": [
+      3.055,
+      5.02
+    ]
+  },
+  {
+    "audio": 5,
+    "delays": [
+      2,
+      14
+    ],
+    "start": 1.186,
+    "upshifts": []
+  },
+  {
+    "audio": 8,
+    "delays": [
+      -6,
+      8
+    ],
+    "start": 0.208,
+    "upshifts": [
+      2.0
+    ]
+  },
+  {
+    "audio": 1,
+    "delays": [
+      4,
+      -13
+    ],
+    "start": 1.514,
+    "upshifts": []
+  },
+  {
+    "audio": 12,
+    "delays": [
+      -9,
+      0
+    ],
+    "start": 0.02,
+    "upshifts": []
+  },
+  {
+    "audio": 14,
+    "delays": [
+      13,
+      2
+    ],
+    "start": 1.93,
+    "upshifts": []
+  },
+  {
+    "audio": 11,
+    "delays": [
+      12,
+      -11
+    ],
+    "start": 0.629,
+    "upshifts": [
+      1.245
+    ]
+  },
+  {
+    "audio": 13,
+    "delays": [
+      11,
+      14
+    ],
+    "start": 0.445,
+    "upshifts": []
+  }
+]

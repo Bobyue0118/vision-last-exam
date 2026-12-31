@@ -1,0 +1,380 @@
+{
+  "valid_format": true,
+  "items": {
+    "1": {
+      "audio": 7,
+      "expected_audio": 7,
+      "paired": true,
+      "delay_correct": true,
+      "delays": [
+        3,
+        -6
+      ],
+      "expected_delays": [
+        3,
+        -6
+      ],
+      "delay_error_samples": [
+        0,
+        0
+      ],
+      "start_abs_error_s": 0.02224167,
+      "aligned": true,
+      "count": 1,
+      "expected_count": 1,
+      "abs_errors_s": [
+        0.01004167
+      ],
+      "times_correct": true,
+      "correct": true
+    },
+    "2": {
+      "audio": 6,
+      "expected_audio": 6,
+      "paired": true,
+      "delay_correct": true,
+      "delays": [
+        -9,
+        13
+      ],
+      "expected_delays": [
+        -9,
+        13
+      ],
+      "delay_error_samples": [
+        0,
+        0
+      ],
+      "start_abs_error_s": 0.02739167,
+      "aligned": true,
+      "count": 2,
+      "expected_count": 2,
+      "abs_errors_s": [
+        0.01590833,
+        0.06680833
+      ],
+      "times_correct": true,
+      "correct": true
+    },
+    "3": {
+      "audio": 9,
+      "expected_audio": 9,
+      "paired": true,
+      "delay_correct": true,
+      "delays": [
+        4,
+        14
+      ],
+      "expected_delays": [
+        4,
+        14
+      ],
+      "delay_error_samples": [
+        0,
+        0
+      ],
+      "start_abs_error_s": 0.01324167,
+      "aligned": true,
+      "count": 1,
+      "expected_count": 1,
+      "abs_errors_s": [
+        0.10314167
+      ],
+      "times_correct": true,
+      "correct": true
+    },
+    "4": {
+      "audio": 10,
+      "expected_audio": 10,
+      "paired": true,
+      "delay_correct": false,
+      "delays": [
+        3,
+        2
+      ],
+      "expected_delays": [
+        3,
+        -14
+      ],
+      "delay_error_samples": [
+        0,
+        16
+      ],
+      "start_abs_error_s": 0.96679167,
+      "aligned": false,
+      "count": 1,
+      "expected_count": 0,
+      "abs_errors_s": [],
+      "times_correct": false,
+      "correct": false
+    },
+    "5": {
+      "audio": 2,
+      "expected_audio": 2,
+      "paired": true,
+      "delay_correct": true,
+      "delays": [
+        8,
+        13
+      ],
+      "expected_delays": [
+        8,
+        13
+      ],
+      "delay_error_samples": [
+        0,
+        0
+      ],
+      "start_abs_error_s": 0.0099125,
+      "aligned": true,
+      "count": 1,
+      "expected_count": 1,
+      "abs_errors_s": [
+        0.1763625
+      ],
+      "times_correct": false,
+      "correct": false
+    },
+    "6": {
+      "audio": 4,
+      "expected_audio": 4,
+      "paired": true,
+      "delay_correct": true,
+      "delays": [
+        10,
+        11
+      ],
+      "expected_delays": [
+        10,
+        11
+      ],
+      "delay_error_samples": [
+        0,
+        0
+      ],
+      "start_abs_error_s": 0.03032083,
+      "aligned": true,
+      "count": 0,
+      "expected_count": 0,
+      "abs_errors_s": [],
+      "times_correct": true,
+      "correct": true
+    },
+    "7": {
+      "audio": 3,
+      "expected_audio": 3,
+      "paired": true,
+      "delay_correct": true,
+      "delays": [
+        0,
+        -6
+      ],
+      "expected_delays": [
+        0,
+        -6
+      ],
+      "delay_error_samples": [
+        0,
+        0
+      ],
+      "start_abs_error_s": 0.03052083,
+      "aligned": true,
+      "count": 2,
+      "expected_count": 2,
+      "abs_errors_s": [
+        0.17252083,
+        0.08052083
+      ],
+      "times_correct": false,
+      "correct": false
+    },
+    "8": {
+      "audio": 5,
+      "expected_audio": 5,
+      "paired": true,
+      "delay_correct": true,
+      "delays": [
+        2,
+        14
+      ],
+      "expected_delays": [
+        2,
+        14
+      ],
+      "delay_error_samples": [
+        0,
+        0
+      ],
+      "start_abs_error_s": 0.0093875,
+      "aligned": true,
+      "count": 0,
+      "expected_count": 0,
+      "abs_errors_s": [],
+      "times_correct": true,
+      "correct": true
+    },
+    "9": {
+      "audio": 8,
+      "expected_audio": 8,
+      "paired": true,
+      "delay_correct": true,
+      "delays": [
+        -6,
+        8
+      ],
+      "expected_delays": [
+        -6,
+        8
+      ],
+      "delay_error_samples": [
+        0,
+        0
+      ],
+      "start_abs_error_s": 0.01370417,
+      "aligned": true,
+      "count": 1,
+      "expected_count": 1,
+      "abs_errors_s": [
+        0.03014583
+      ],
+      "times_correct": true,
+      "correct": true
+    },
+    "10": {
+      "audio": 1,
+      "expected_audio": 1,
+      "paired": true,
+      "delay_correct": true,
+      "delays": [
+        4,
+        -13
+      ],
+      "expected_delays": [
+        4,
+        -13
+      ],
+      "delay_error_samples": [
+        0,
+        0
+      ],
+      "start_abs_error_s": 0.0169375,
+      "aligned": true,
+      "count": 0,
+      "expected_count": 0,
+      "abs_errors_s": [],
+      "times_correct": true,
+      "correct": true
+    },
+    "11": {
+      "audio": 12,
+      "expected_audio": 12,
+      "paired": true,
+      "delay_correct": true,
+      "delays": [
+        -9,
+        0
+      ],
+      "expected_delays": [
+        -9,
+        0
+      ],
+      "delay_error_samples": [
+        0,
+        0
+      ],
+      "start_abs_error_s": 0.00639583,
+      "aligned": true,
+      "count": 0,
+      "expected_count": 0,
+      "abs_errors_s": [],
+      "times_correct": true,
+      "correct": true
+    },
+    "12": {
+      "audio": 14,
+      "expected_audio": 14,
+      "paired": true,
+      "delay_correct": true,
+      "delays": [
+        13,
+        2
+      ],
+      "expected_delays": [
+        13,
+        2
+      ],
+      "delay_error_samples": [
+        0,
+        0
+      ],
+      "start_abs_error_s": 0.01020833,
+      "aligned": true,
+      "count": 0,
+      "expected_count": 0,
+      "abs_errors_s": [],
+      "times_correct": true,
+      "correct": true
+    },
+    "13": {
+      "audio": 11,
+      "expected_audio": 11,
+      "paired": true,
+      "delay_correct": true,
+      "delays": [
+        12,
+        -11
+      ],
+      "expected_delays": [
+        12,
+        -11
+      ],
+      "delay_error_samples": [
+        0,
+        0
+      ],
+      "start_abs_error_s": 0.0166875,
+      "aligned": true,
+      "count": 1,
+      "expected_count": 1,
+      "abs_errors_s": [
+        0.0821375
+      ],
+      "times_correct": true,
+      "correct": true
+    },
+    "14": {
+      "audio": 13,
+      "expected_audio": 13,
+      "paired": true,
+      "delay_correct": true,
+      "delays": [
+        11,
+        14
+      ],
+      "expected_delays": [
+        11,
+        14
+      ],
+      "delay_error_samples": [
+        0,
+        0
+      ],
+      "start_abs_error_s": 0.015125,
+      "aligned": true,
+      "count": 0,
+      "expected_count": 0,
+      "abs_errors_s": [],
+      "times_correct": true,
+      "correct": true
+    }
+  },
+  "correct_points": 11,
+  "total_points": 14,
+  "correct_pairs": 14,
+  "correct_sources": 13,
+  "correct_starts": 13,
+  "continuous_score": 0.7857142857142857,
+  "mean_matched_error_s": 0.08195416555555556,
+  "max_matched_error_s": 0.1763625,
+  "reward": 0
+}

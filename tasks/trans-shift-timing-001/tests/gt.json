@@ -1,0 +1,144 @@
+[
+  {
+    "audio": 7,
+    "start": 1.83795833,
+    "upshifts": [
+      3.83995833
+    ],
+    "delays": [
+      3,
+      -6
+    ]
+  },
+  {
+    "audio": 6,
+    "start": 0.19370833,
+    "upshifts": [
+      2.39590833,
+      3.29680833
+    ],
+    "delays": [
+      -9,
+      13
+    ]
+  },
+  {
+    "audio": 9,
+    "start": 1.85254167,
+    "upshifts": [
+      2.83685833
+    ],
+    "delays": [
+      4,
+      14
+    ]
+  },
+  {
+    "audio": 10,
+    "start": 1.49229167,
+    "upshifts": [],
+    "delays": [
+      3,
+      -14
+    ]
+  },
+  {
+    "audio": 2,
+    "start": 1.7626875,
+    "upshifts": [
+      2.7136375
+    ],
+    "delays": [
+      8,
+      13
+    ]
+  },
+  {
+    "audio": 4,
+    "start": 0.24302083,
+    "upshifts": [],
+    "delays": [
+      10,
+      11
+    ]
+  },
+  {
+    "audio": 3,
+    "start": 1.94647917,
+    "upshifts": [
+      2.94747917,
+      4.94947917
+    ],
+    "delays": [
+      0,
+      -6
+    ]
+  },
+  {
+    "audio": 5,
+    "start": 1.1896875,
+    "upshifts": [],
+    "delays": [
+      2,
+      14
+    ]
+  },
+  {
+    "audio": 8,
+    "start": 0.21810417,
+    "upshifts": [
+      1.96985417
+    ],
+    "delays": [
+      -6,
+      8
+    ]
+  },
+  {
+    "audio": 1,
+    "start": 1.3010625,
+    "upshifts": [],
+    "delays": [
+      4,
+      -13
+    ]
+  },
+  {
+    "audio": 12,
+    "start": 0.01860417,
+    "upshifts": [],
+    "delays": [
+      -9,
+      0
+    ]
+  },
+  {
+    "audio": 14,
+    "start": 1.91679167,
+    "upshifts": [],
+    "delays": [
+      13,
+      2
+    ]
+  },
+  {
+    "audio": 11,
+    "start": 0.6173125,
+    "upshifts": [
+      1.1678625
+    ],
+    "delays": [
+      12,
+      -11
+    ]
+  },
+  {
+    "audio": 13,
+    "start": 0.435375,
+    "upshifts": [],
+    "delays": [
+      11,
+      14
+    ]
+  }
+]
