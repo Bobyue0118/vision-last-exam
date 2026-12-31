@@ -1,0 +1,44 @@
+schema_version = "1.4"
+
+artifacts = [
+    { source = "/workspace/answer.json", destination = "answer.json" },
+]
+
+[task]
+name = "vle/art-string-figure-001"
+version = "0.1.0"
+description = "Match ten silent overhead Ayatori string-figure weaving videos (truncated strictly before the final bilateral extension) injectively to their ten true taut planar equilibrium lattices among eighteen hand-free grayscale same-creator candidates (ten true reveals plus eight unused hard decoys)."
+keywords = ["vle", "superhuman-vision", "hyper-capacity", "string-figure", "ayatori", "knot-topology", "planar-lattice", "injection", "art"]
+
+[metadata]
+benchmark = "Vision's Last Exam (VLE)"
+domain = "D10 Arts & Media"
+capability = "II. Hyper-Capacity"
+modality = "silent_video"
+source_platform = "youtube"
+source_id = "q_UM_m8svxw,OM0S0FAkQYs,NxZswcVqjZ8,7ocm2u-oa5Y,cKSCxT98gSI,0TyG824gCp0,Qkhsc-8SkN4,a6z_7giXQmc,SdjR-NFEqt8,R8EbZhP_RWc,QuWuO7gXnSw,KWx54EoeemU,Q5rcrm2O_pU,6ZkwN3mdpFc,W2NzPZwMp20,Y3-FSb5iEq8,ZGk076Js1kQ,dkxd7IhpMeQ"
+source_license = "YouTube-Standard-Academic-Research"
+face_policy = "strict_zero_face"
+audio_removed = true
+video_resolution = "640x360"
+video_fps = 15
+video_duration_sec = 320.0
+clip_count = 10
+image_count = 18
+reward_rule = "binary pass/fail {0, 1}: 1 iff all 10 silent Ayatori weaving videos are matched injectively to their exact post-extension taut lattices among figure_A..figure_R"
+
+[agent]
+timeout_sec = 7200
+
+[environment]
+build_timeout_sec = 600
+cpus = 4
+memory_mb = 8192
+storage_mb = 10240
+workdir = "/workspace"
+network_mode = "public"
+
+[verifier]
+timeout_sec = 120
+environment_mode = "shared"
+user = "root"

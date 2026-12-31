@@ -1,0 +1,399 @@
+{
+  "task_id": "art-string-figure-001",
+  "matches": {
+    "clip_01": "figure_K",
+    "clip_02": "figure_E",
+    "clip_03": "figure_N",
+    "clip_04": "figure_B",
+    "clip_05": "figure_Q",
+    "clip_06": "figure_H",
+    "clip_07": "figure_C",
+    "clip_08": "figure_P",
+    "clip_09": "figure_G",
+    "clip_10": "figure_L"
+  },
+  "valid_figures": [
+    "figure_A",
+    "figure_B",
+    "figure_C",
+    "figure_D",
+    "figure_E",
+    "figure_F",
+    "figure_G",
+    "figure_H",
+    "figure_I",
+    "figure_J",
+    "figure_K",
+    "figure_L",
+    "figure_M",
+    "figure_N",
+    "figure_O",
+    "figure_P",
+    "figure_Q",
+    "figure_R"
+  ],
+  "clips": {
+    "clip_01": {
+      "answer": "figure_K",
+      "cluster": "C2_diamond_star",
+      "figure_name": "Navajo Many Stars",
+      "video_id": "q_UM_m8svxw",
+      "source_url": "https://www.youtube.com/watch?v=q_UM_m8svxw",
+      "creator": "あやとりできた! ばぁばが楽しく教えるよ (Grandma's String Figures)",
+      "source_segments_sec": [
+        [
+          22.0,
+          142.2
+        ],
+        [
+          145.8,
+          293.8
+        ],
+        [
+          297.2,
+          333.5
+        ]
+      ],
+      "target_duration_sec": 33.0,
+      "reveal_sec": 342.0,
+      "crop_box": [
+        274,
+        145,
+        1002,
+        425
+      ],
+      "geometry": "Opening A + multi-stage finger transfers, thumb/pinky loop exchanges, and Navajo lifts ending on a collapsed horizontal twist right before Caroline extension.",
+      "proof_file": "clip_01_reveal.jpg"
+    },
+    "clip_02": {
+      "answer": "figure_E",
+      "cluster": "C1_ladder",
+      "figure_name": "5-Step Ladder",
+      "video_id": "OM0S0FAkQYs",
+      "source_url": "https://www.youtube.com/watch?v=OM0S0FAkQYs",
+      "creator": "あやとりできた! ばぁばが楽しく教えるよ (Grandma's String Figures)",
+      "source_segments_sec": [
+        [
+          33.0,
+          319.0
+        ]
+      ],
+      "target_duration_sec": 32.0,
+      "reveal_sec": 343.0,
+      "crop_box": [
+        430,
+        175,
+        874,
+        385
+      ],
+      "geometry": "Double-loop wrist setup + 5-step cyclic finger pickups, middle-loop transfers, and Navajo lifts ending on a tight horizontal cable before Caroline extension.",
+      "proof_file": "clip_02_reveal.jpg"
+    },
+    "clip_03": {
+      "answer": "figure_N",
+      "cluster": "C3_truss_frame",
+      "figure_name": "Batoka Gorge",
+      "video_id": "NxZswcVqjZ8",
+      "source_url": "https://www.youtube.com/watch?v=NxZswcVqjZ8",
+      "creator": "あやとりできた! ばぁばが楽しく教えるよ (Grandma's String Figures)",
+      "source_segments_sec": [
+        [
+          22.5,
+          156.5
+        ]
+      ],
+      "target_duration_sec": 30.0,
+      "reveal_sec": 186.6,
+      "crop_box": [
+        332,
+        270,
+        942,
+        545
+      ],
+      "geometry": "Wrist-anchor loop threading + sequential palm pickups and index transfers ending on a bunched central tangle before pulling open into 4 zigzag triangles.",
+      "proof_file": "clip_03_reveal.jpg"
+    },
+    "clip_04": {
+      "answer": "figure_B",
+      "cluster": "C3_truss_frame",
+      "figure_name": "Mountain Tunnel",
+      "video_id": "7ocm2u-oa5Y",
+      "source_url": "https://www.youtube.com/watch?v=7ocm2u-oa5Y",
+      "creator": "あやとりできた! ばぁばが楽しく教えるよ (Grandma's String Figures)",
+      "source_segments_sec": [
+        [
+          21.0,
+          180.0
+        ]
+      ],
+      "target_duration_sec": 31.0,
+      "reveal_sec": 208.5,
+      "crop_box": [
+        450,
+        195,
+        860,
+        445
+      ],
+      "geometry": "Opening A + crossed index/thumb transfers and pinky releases ending on a compressed horizontal ribbon right before opening into the Mountain Tunnel arch truss.",
+      "proof_file": "clip_04_reveal.jpg"
+    },
+    "clip_05": {
+      "answer": "figure_Q",
+      "cluster": "C2_diamond_star",
+      "figure_name": "Twin Stars",
+      "video_id": "cKSCxT98gSI",
+      "source_url": "https://www.youtube.com/watch?v=cKSCxT98gSI",
+      "creator": "あやとりできた! ばぁばが楽しく教えるよ (Grandma's String Figures)",
+      "source_segments_sec": [
+        [
+          27.5,
+          322.0
+        ]
+      ],
+      "target_duration_sec": 33.0,
+      "reveal_sec": 361.4,
+      "crop_box": [
+        380,
+        240,
+        865,
+        485
+      ],
+      "geometry": "Opening A + fist-wrap rotations, bilateral index pickups, and thumb-loop transfers ending on folded twin loops right before bilateral extension.",
+      "proof_file": "clip_05_reveal.jpg"
+    },
+    "clip_06": {
+      "answer": "figure_H",
+      "cluster": "C2_diamond_star",
+      "figure_name": "9 Diamonds",
+      "video_id": "0TyG824gCp0",
+      "source_url": "https://www.youtube.com/watch?v=0TyG824gCp0",
+      "creator": "あやとりできた! ばぁばが楽しく教えるよ (Grandma's String Figures)",
+      "source_segments_sec": [
+        [
+          25.0,
+          145.0
+        ]
+      ],
+      "target_duration_sec": 30.0,
+      "reveal_sec": 163.0,
+      "crop_box": [
+        528,
+        240,
+        698,
+        565
+      ],
+      "geometry": "Single-hand multi-wrap setup + sequential inter-finger pickups and bilateral transfers ending on a tightly bunched tangle before spreading into a 3x3 9-diamond grid.",
+      "proof_file": "clip_06_reveal.jpg"
+    },
+    "clip_07": {
+      "answer": "figure_C",
+      "cluster": "C2_diamond_star",
+      "figure_name": "13 Diamonds",
+      "video_id": "Qkhsc-8SkN4",
+      "source_url": "https://www.youtube.com/watch?v=Qkhsc-8SkN4",
+      "creator": "あやとりできた! ばぁばが楽しく教えるよ (Grandma's String Figures)",
+      "source_segments_sec": [
+        [
+          36.0,
+          292.0
+        ]
+      ],
+      "target_duration_sec": 32.0,
+      "reveal_sec": 310.0,
+      "crop_box": [
+        392,
+        235,
+        890,
+        465
+      ],
+      "geometry": "Multi-pass loop wrapping + alternating ring/middle/thumb transfers and Navajo lifts ending on a pinched horizontal X-cord right before opening into 13 diamonds.",
+      "proof_file": "clip_07_reveal.jpg"
+    },
+    "clip_08": {
+      "answer": "figure_P",
+      "cluster": "C1_ladder",
+      "figure_name": "4-Step Ladder",
+      "video_id": "a6z_7giXQmc",
+      "source_url": "https://www.youtube.com/watch?v=a6z_7giXQmc",
+      "creator": "あやとりできた! ばぁばが楽しく教えるよ (Grandma's String Figures)",
+      "source_segments_sec": [
+        [
+          26.0,
+          242.5
+        ]
+      ],
+      "target_duration_sec": 31.0,
+      "reveal_sec": 266.6,
+      "crop_box": [
+        368,
+        190,
+        848,
+        415
+      ],
+      "geometry": "Opening A + classic Jacob's Ladder pinky drops, thumb pickups, and Navajo lifts ending on a tight horizontal cable right before Caroline extension.",
+      "proof_file": "clip_08_reveal.jpg"
+    },
+    "clip_09": {
+      "answer": "figure_G",
+      "cluster": "C3_truss_frame",
+      "figure_name": "Twinkle Star",
+      "video_id": "SdjR-NFEqt8",
+      "source_url": "https://www.youtube.com/watch?v=SdjR-NFEqt8",
+      "creator": "あやとりできた! ばぁばが楽しく教えるよ (Grandma's String Figures)",
+      "source_segments_sec": [
+        [
+          38.0,
+          352.5
+        ]
+      ],
+      "target_duration_sec": 34.0,
+      "reveal_sec": 427.5,
+      "crop_box": [
+        368,
+        200,
+        864,
+        465
+      ],
+      "geometry": "Opening A + intermediate 4-diamond construction followed by complete collapse, fist-pinch re-threading, and thumb transfers ending on a crumpled loop before Twinkle Star reveal.",
+      "proof_file": "clip_09_reveal.jpg"
+    },
+    "clip_10": {
+      "answer": "figure_L",
+      "cluster": "C1_ladder",
+      "figure_name": "6-Step Ladder",
+      "video_id": "R8EbZhP_RWc",
+      "source_url": "https://www.youtube.com/watch?v=R8EbZhP_RWc",
+      "creator": "あやとりできた! ばぁばが楽しく教えるよ (Grandma's String Figures)",
+      "source_segments_sec": [
+        [
+          29.0,
+          381.0
+        ]
+      ],
+      "target_duration_sec": 34.0,
+      "reveal_sec": 404.3,
+      "crop_box": [
+        330,
+        165,
+        888,
+        385
+      ],
+      "geometry": "Extended multi-pass loop pickups, bilateral twists, and Navajo lifts ending on a tight horizontal red cord right before 6-step Caroline extension.",
+      "proof_file": "clip_10_reveal.jpg"
+    }
+  },
+  "decoys": {
+    "figure_A": {
+      "cluster": "C1_ladder",
+      "figure_name": "7-Step Ladder",
+      "video_id": "QuWuO7gXnSw",
+      "source_url": "https://www.youtube.com/watch?v=QuWuO7gXnSw",
+      "creator": "あやとりできた! ばぁばが楽しく教えるよ (Grandma's String Figures)",
+      "reveal_sec": 500.0,
+      "crop_box": [
+        252,
+        128,
+        972,
+        372
+      ]
+    },
+    "figure_D": {
+      "cluster": "C3_truss_frame",
+      "figure_name": "Siberian House 1F",
+      "video_id": "KWx54EoeemU",
+      "source_url": "https://www.youtube.com/watch?v=KWx54EoeemU",
+      "creator": "あやとりできた! ばぁばが楽しく教えるよ (Grandma's String Figures)",
+      "reveal_sec": 209.0,
+      "crop_box": [
+        458,
+        295,
+        818,
+        515
+      ]
+    },
+    "figure_F": {
+      "cluster": "C2_diamond_star",
+      "figure_name": "Laia Flower",
+      "video_id": "Q5rcrm2O_pU",
+      "source_url": "https://www.youtube.com/watch?v=Q5rcrm2O_pU",
+      "creator": "あやとりできた! ばぁばが楽しく教えるよ (Grandma's String Figures)",
+      "reveal_sec": 462.0,
+      "crop_box": [
+        472,
+        195,
+        812,
+        445
+      ]
+    },
+    "figure_I": {
+      "cluster": "C1_ladder",
+      "figure_name": "3-Step Ladder",
+      "video_id": "6ZkwN3mdpFc",
+      "source_url": "https://www.youtube.com/watch?v=6ZkwN3mdpFc",
+      "creator": "あやとりできた! ばぁばが楽しく教えるよ (Grandma's String Figures)",
+      "reveal_sec": 192.5,
+      "crop_box": [
+        366,
+        215,
+        930,
+        455
+      ]
+    },
+    "figure_J": {
+      "cluster": "C3_truss_frame",
+      "figure_name": "Rice Field",
+      "video_id": "W2NzPZwMp20",
+      "source_url": "https://www.youtube.com/watch?v=W2NzPZwMp20",
+      "creator": "あやとりできた! ばぁばが楽しく教えるよ (Grandma's String Figures)",
+      "reveal_sec": 308.0,
+      "crop_box": [
+        394,
+        215,
+        898,
+        465
+      ]
+    },
+    "figure_M": {
+      "cluster": "C1_ladder",
+      "figure_name": "8-Step Ladder",
+      "video_id": "Y3-FSb5iEq8",
+      "source_url": "https://www.youtube.com/watch?v=Y3-FSb5iEq8",
+      "creator": "あやとりできた! ばぁばが楽しく教えるよ (Grandma's String Figures)",
+      "reveal_sec": 528.0,
+      "crop_box": [
+        254,
+        130,
+        980,
+        380
+      ]
+    },
+    "figure_O": {
+      "cluster": "C2_diamond_star",
+      "figure_name": "Big Star",
+      "video_id": "ZGk076Js1kQ",
+      "source_url": "https://www.youtube.com/watch?v=ZGk076Js1kQ",
+      "creator": "あやとりできた! ばぁばが楽しく教えるよ (Grandma's String Figures)",
+      "reveal_sec": 317.0,
+      "crop_box": [
+        384,
+        195,
+        856,
+        480
+      ]
+    },
+    "figure_R": {
+      "cluster": "C3_truss_frame",
+      "figure_name": "Loom (Hataori)",
+      "video_id": "dkxd7IhpMeQ",
+      "source_url": "https://www.youtube.com/watch?v=dkxd7IhpMeQ",
+      "creator": "あやとりできた! ばぁばが楽しく教えるよ (Grandma's String Figures)",
+      "reveal_sec": 171.5,
+      "crop_box": [
+        492,
+        225,
+        838,
+        438
+      ]
+    }
+  }
+}
