@@ -1,0 +1,48 @@
+{
+  "task_id": "art-kumihimo-marudai-001",
+  "setting": "airgapped isolated workspace (web_search=0, no network, local Python/OpenCV/FFmpeg/PIL enabled)",
+  "frontier_runs": [
+    {
+      "model": "gpt-6.3-astra",
+      "effort": "xhigh",
+      "run_id": "mine-703ea28a",
+      "exit_code": 0,
+      "reward": 0,
+      "correct": 3,
+      "total": 10,
+      "accuracy": 0.3,
+      "is_injective": true,
+      "predictions": {
+        "clip_01": "cord_F",
+        "clip_02": "cord_D",
+        "clip_03": "cord_M",
+        "clip_04": "cord_R",
+        "clip_05": "cord_N",
+        "clip_06": "cord_G",
+        "clip_07": "cord_J",
+        "clip_08": "cord_Q",
+        "clip_09": "cord_C",
+        "clip_10": "cord_O"
+      },
+      "correct_clips": ["clip_02", "clip_06", "clip_09"],
+      "decoy_selections": {
+        "clip_01": "cord_F",
+        "clip_07": "cord_J",
+        "clip_08": "cord_Q",
+        "clip_10": "cord_O"
+      },
+      "failure_attribution": "Zero schema/injection/timeout errors. Matched only the three 8-strand C1 round cords (clip_02->cord_D, clip_06->cord_G, clip_09->cord_C), while failing 7/10 multi-track 12-24-strand braids: chose 4 same-creator hard decoys (cord_F/J/Q/O) and misassigned clip_03->cord_M, clip_04->cord_R, clip_05->cord_N because overhead radial moves hide the downward-forming braid inside the dark marudai center hole."
+    }
+  ],
+  "text_only_baseline": {
+    "reward": 0,
+    "correct": 0,
+    "random_injection_prob": "1/P(18,10)=6.30e-12",
+    "oracle_clustered_prob": "1.93e-7"
+  },
+  "classical_cv_baselines": {
+    "tested": 9,
+    "all_reward_zero": true,
+    "summary": "ORB 2/10; ROI-hist/Sobel/NCC 1/10; mean+std/full-hist/cv2.warpPolar/2D-FFT 0/10"
+  }
+}

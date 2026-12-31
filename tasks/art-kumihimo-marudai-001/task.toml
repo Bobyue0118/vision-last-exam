@@ -1,0 +1,44 @@
+schema_version = "1.4"
+
+artifacts = [
+    { source = "/workspace/answer.json", destination = "answer.json" },
+]
+
+[task]
+name = "vle/art-kumihimo-marudai-001"
+version = "0.1.0"
+description = "Match ten silent overhead Japanese Marudai silk kumihimo braiding videos (where the emerging cord forms straight downward inside the dark central wooden hole) injectively into eighteen standardized grayscale finished cord patches (ten true unedited reveals plus eight same-creator decoys)."
+keywords = ["vle", "superhuman-vision", "hyper-capacity", "kumihimo", "marudai", "braid-topology", "injection", "art"]
+
+[metadata]
+benchmark = "Vision's Last Exam (VLE)"
+domain = "D10 Arts & Media"
+capability = "II. Hyper-Capacity"
+modality = "silent_video"
+source_platform = "youtube"
+source_id = "07IJ9Mcqp3I,3Za9unF5WJE,94YUM0RH5xA,JlDdt5FOrLk,POrXbDdwdlc,WTG9nn50yVI,XLO1olvTL0E,iOpHIoa7_lE,k-OQTnd4Jck,kp_kd4xShx4,qyyI8UaR4kk,sWPdrGhymIo,w6So8mAeloc,xFbG8etAUVQ"
+source_license = "YouTube-Standard-Academic-Research"
+face_policy = "strict_zero_face"
+audio_removed = true
+video_resolution = "480x480"
+video_fps = 12
+video_duration_sec = 247.17
+clip_count = 10
+image_count = 18
+reward_rule = "binary pass/fail {0, 1}: 1 iff all 10 Marudai kumihimo braiding videos are mapped injectively to their exact grayscale finished cord patches in {cord_A..cord_R}"
+
+[agent]
+timeout_sec = 7200
+
+[environment]
+build_timeout_sec = 600
+cpus = 4
+memory_mb = 8192
+storage_mb = 10240
+workdir = "/workspace"
+network_mode = "public"
+
+[verifier]
+timeout_sec = 120
+environment_mode = "shared"
+user = "root"
