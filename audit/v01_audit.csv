@@ -68,7 +68,7 @@ ind-machine-fault-av-001,D04 Industrial Engineering,III. Super-Decoding,audio_vi
 ind-mig-welding-001,D04 Industrial Engineering,III. Super-Decoding,audio_visual,#24,Flagged,,,
 ind-mvtec-defect-001,D04 Industrial Engineering,I. Micro-Perception,multi_image,#24,Drop,bijiaxihh,The task bundles ten independent static inspections.,The all-correct rule compounds errors without requiring cross-image reasoning.
 ind-pcb-defect-001,D04 Industrial Engineering,I. Micro-Perception,multi_image,#24,Flagged,,,
-ind-pulley-phase-001,D04 Industrial Engineering,III. Super-Decoding,audio_visual,#24;#127,Flagged,,,
+ind-pulley-phase-001,D04 Industrial Engineering,III. Super-Decoding,audio_visual,#24;#127,Drop,bijiaxihh,Hub reverses direction in W5 and visible rotation disagrees with annotated click intervals; excluded from v0.2 pending independent calibration.,Retired in #459 / #127.
 ind-solder-reflow-001,D04 Industrial Engineering,I. Micro-Perception,silent_video,,Pending,,,
 med-brain-mri-tumor-001,D02 Clinical Medicine,I. Micro-Perception,multi_image,,Drop,bijiaxihh,Independent slice classification requires no cross-image reasoning.,Two evaluated models correctly classified all 12 images.
 med-cardiac-mri-001,D02 Clinical Medicine,I. Micro-Perception,silent_video,,Pending,,,

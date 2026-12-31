@@ -867,9 +867,109 @@
     "v0.2": {
       "status": "staging",
       "retired_from_v0.1": {
+        "bio-bird-source-001": {
+          "issue": 24,
+          "reason": "Overlapping calls at 17.04 s and 19.31 s make single-caller attribution ambiguous. Manual review found both birds vocalizing in events 8 and 9. All 12 labels must match for credit. See #137."
+        },
+        "comm-phone-back-001": {
+          "issue": 15,
+          "reason": "The visible gestures do not uniquely determine the digits. Mapping hand motion to individual keystrokes requires guesswork."
+        },
+        "comm-phone-back-002": {
+          "issue": 15,
+          "reason": "The visible gestures do not uniquely determine the final text. Recovering the hidden character selections requires guessing from language context."
+        },
+        "comm-signlang-news-001": {
+          "issue": 117,
+          "reason": "The video admits multiple valid Chinese translations. Exact matching against one reference rejects equivalent wording. Difficulty for trained interpreters is also uncertain. See #117."
+        },
+        "forensics-foley-mismatch-001": {
+          "issue": 163,
+          "reason": "A repeating 380 ms audio pattern identifies all five substituted clips without comparing sounds to visible objects. The audio-only detector correctly classified all 10 clips. See #163."
+        },
+        "forensics-forensic-splicing-001": {
+          "issue": 24,
+          "reason": "JPEG artifacts alone reveal all nine splice locations. Recompression error maps suffice without interpreting the scene."
+        },
+        "game-dice-cup-001": {
+          "issue": 15,
+          "reason": "The final dice orientations are physically underdetermined from the available audiovisual evidence. The opaque cup prevents visual tracking during shaking, and the acoustic signals are insufficient to uniquely recover the final face values. See #15."
+        },
+        "game-dice-cup-002": {
+          "issue": 15,
+          "reason": "The final dice orientations are physically underdetermined from the available audiovisual evidence. The opaque cup prevents visual tracking during shaking, and the acoustic signals are insufficient to uniquely recover the final face values. See #15."
+        },
+        "game-dice-cup-003": {
+          "issue": 15,
+          "reason": "The final dice orientations are physically underdetermined from the available audiovisual evidence. The opaque cup prevents visual tracking during shaking, and the acoustic signals are insufficient to uniquely recover the final face values. See #15."
+        },
+        "game-dice-cup-004": {
+          "issue": 15,
+          "reason": "The final dice orientations are physically underdetermined from the available audiovisual evidence. The opaque cup prevents visual tracking during shaking, and the acoustic signals are insufficient to uniquely recover the final face values. See #15."
+        },
+        "game-marble-collision-001": {
+          "issue": 495,
+          "reason": "The opening cross-fade reveals parts of the post-collision scene. A solver used the residual images to estimate survivor counts. See #495 and #637."
+        },
+        "geo-geolocation-001": {
+          "reason": "The footage alone does not establish the parking area's coordinates. Placing a point inside the lot requires an external map or memorized coordinates."
+        },
+        "geo-tile-hollow-001": {
+          "issue": 24,
+          "reason": "The task does not require visual evidence. Audio grouping and low-frequency energy alone classify all ten clips."
+        },
+        "ind-composite-tap-001": {
+          "issue": 24,
+          "reason": "Ground truth cannot be independently verified. Unreliable ground truth and spatial shortcuts. See #132 and #274."
+        },
+        "ind-mvtec-defect-001": {
+          "issue": 24,
+          "reason": "The task bundles ten independent static inspections. The all-correct rule compounds errors without requiring cross-image reasoning."
+        },
         "ind-pulley-phase-001": {
           "issue": 127,
           "reason": "Hub reverses direction in W5 and visible rotation disagrees with annotated click intervals; excluded from v0.2 pending independent calibration."
+        },
+        "med-brain-mri-tumor-001": {
+          "reason": "Independent slice classification requires no cross-image reasoning. Two evaluated models correctly classified all 12 images."
+        },
+        "med-ctpa-localize-001": {
+          "issue": 72,
+          "reason": "Part of the scored ground truth lacks clinical validation. Unverified draft annotations contribute to the final F1 score."
+        },
+        "med-respiration-rate-001": {
+          "reason": "Simple chest motion tracking and peak counting suffice on this recording. All three evaluated models matched the manual reference of 16 breaths."
+        },
+        "music-ripple-song-001": {
+          "issue": 15,
+          "reason": "The visible ripples do not uniquely identify the song or excerpt. The motion loses acoustic detail and provides no absolute time reference."
+        },
+        "music-ripple-song-002": {
+          "issue": 15,
+          "reason": "The visible ripples do not uniquely identify the song or excerpt. The motion loses acoustic detail and provides no absolute time reference."
+        },
+        "phys-balloon-count-003": {
+          "reason": "The grader can reject semantically correct destinations. It checks free-text answers against a finite list of aliases."
+        },
+        "phys-focus-distance-001": {
+          "issue": 15,
+          "reason": "Absolute distance is underdetermined without calibration. The same focus changes can correspond to different physical distances."
+        },
+        "phys-pour-volume-002": {
+          "issue": 15,
+          "reason": "The visible pour does not uniquely determine the added volume. Estimating milliliters requires assumptions about cup dimensions and the hidden liquid level."
+        },
+        "sport-cueball-leave-001": {
+          "issue": 15,
+          "reason": "The observed motion does not uniquely determine the stopping point. Different spins can produce similar approaches but different final positions."
+        },
+        "trans-rally-speed-001": {
+          "issue": 15,
+          "reason": "Monocular motion leaves absolute speed underdetermined. Converting image motion to speed requires an unverified assumption about scale."
+        },
+        "trans-rally-speed-002": {
+          "issue": 15,
+          "reason": "Monocular motion leaves absolute speed underdetermined. Converting image motion to speed requires an unverified assumption about scale."
         }
       }
     }

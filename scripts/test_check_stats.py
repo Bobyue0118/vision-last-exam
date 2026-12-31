@@ -41,23 +41,27 @@ class ReadmeTableTests(unittest.TestCase):
                     self.assertIn(reported, errors[0])
 
     def test_retired_v01_task_falls_back_to_registry_metadata(self) -> None:
-        v01_tasks, _ = cs.load_frozen_v01_registry()
+        v01_tasks, existing_retired = cs.load_frozen_v01_registry()
         sample_tid = "ind-pulley-phase-001"
         self.assertIn(sample_tid, v01_tasks)
         without_sample = {k: v for k, v in cs.load_tasks().items() if k != sample_tid}
+        other_retired = {k: v for k, v in existing_retired.items() if k != sample_tid}
 
-        # Without a retired entry, deleting a v0.1 task still drops the verified count.
-        with mock.patch.object(cs, "load_frozen_v01_registry", return_value=(v01_tasks, {})):
+        # Without a retired entry for sample_tid, deleting it drops the verified count by 1.
+        with mock.patch.object(cs, "load_frozen_v01_registry", return_value=(v01_tasks, other_retired)):
             subset_unretired, retired_ids = cs.build_frozen_v01_corpus(without_sample)
         self.assertEqual(len(subset_unretired), len(v01_tasks) - 1)
-        self.assertEqual(retired_ids, [])
+        self.assertEqual(retired_ids, sorted(other_retired))
 
         # With an explicit v0.2 retirement entry, frozen v0.1 README counts stay intact.
-        retired_entry = {sample_tid: {"issue": 127, "reason": "Excluded pending independent calibration"}}
-        with mock.patch.object(cs, "load_frozen_v01_registry", return_value=(v01_tasks, retired_entry)):
+        with_sample_retired = {
+            **other_retired,
+            sample_tid: {"issue": 127, "reason": "Excluded pending independent calibration"},
+        }
+        with mock.patch.object(cs, "load_frozen_v01_registry", return_value=(v01_tasks, with_sample_retired)):
             subset_retired, retired_ids = cs.build_frozen_v01_corpus(without_sample)
         self.assertEqual(len(subset_retired), len(v01_tasks))
-        self.assertEqual(retired_ids, [sample_tid])
+        self.assertEqual(retired_ids, sorted(with_sample_retired))
         for name, text in self.readmes.items():
             with self.subTest(name):
                 self.assertEqual(cs.readme_table_errors(text, subset_retired), [])
