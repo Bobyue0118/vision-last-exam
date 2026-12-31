@@ -158,7 +158,7 @@ class QueueWorkflowTests(unittest.TestCase):
             pr_meta_dir.mkdir()
             (pr_meta_dir / "context.json").write_text(json.dumps({"pr_number": 42, "action": pr_action}))
             fixture = {
-                "labels": LABELS,
+                "labels": [*LABELS, "v0.2-borderline"],
                 "pr": {
                     "number": 42, "state": "open", "draft": draft, "user": {"login": "author"},
                     "body": pr_body,
@@ -273,7 +273,15 @@ class QueueWorkflowTests(unittest.TestCase):
         self.assertEqual(self.execute(event="workflow_run", runs=[ci()], wf_path=".github/workflows/other.yml"), [])
 
     def test_green_exact_head_approval_is_ready(self):
-        self.assert_state(self.execute(event="review_bridge", runs=[ci()], reviews=[review()]), "v0.2-candidate", card_optional=True)
+        # Clean new-task approval -> ready-to-merge; borderline approval -> v0.2-candidate + v0.2-borderline.
+        self.assert_state(self.execute(event="review_bridge", runs=[ci()], reviews=[review(body="[Strong Accept]")]), "ready-to-merge", card_optional=True)
+        m_bl = self.execute(event="review_bridge", runs=[ci()], reviews=[review(body="[Borderline] Keep in pool.")])
+        edits_bl = [x["args"] for x in m_bl if x["args"][:2] == ["pr", "edit"]]
+        adds_bl = [arg for e in edits_bl if "--add-label" in e for arg in e[e.index("--add-label") + 1].split(",")]
+        self.assertIn("v0.2-candidate", adds_bl)
+        self.assertIn("v0.2-borderline", adds_bl)
+        card_bl = [x["payload"]["body"] for x in m_bl if x.get("payload") and "body" in x["payload"]][-1]
+        self.assertIn("| **Queue State** | `v0.2-candidate (v0.2-borderline)` |", card_bl)
         reg = {"releases": {"v0.1": {"tasks": {TASK: {"git_tree": "1234567"}}}}}
         self.assert_state(
             self.execute(event="review_bridge", initial_labels=("task-fix",), registry_obj=reg, runs=[ci()], reviews=[review()]),
@@ -390,11 +398,19 @@ class QueueWorkflowTests(unittest.TestCase):
         _, card2 = self.assert_state(m2, "waiting-on-reviewer", assigned=False)
         self.assertIn("`1 / 2`", card2)
 
-        # 3. 2 distinct approvals on current head promotes new-task to open v0.2-candidate pool
+        # 3. 2 distinct clean approvals on current head promotes new-task to ready-to-merge for admin decision
         m3 = self.execute(event="review_bridge", reviewers_toml=toml_two, runs=[ci()],
-                          reviews=[review("APPROVED", user="rev1"), review("APPROVED", user="rev2")])
-        _, card3 = self.assert_state(m3, "v0.2-candidate")
+                          reviews=[review("APPROVED", user="rev1", body="[Strong Accept]"), review("APPROVED", user="rev2", body="[Accept]")])
+        _, card3 = self.assert_state(m3, "ready-to-merge")
         self.assertIn("`2 / 2`", card3)
+
+        # 4. If either approval flags [Borderline], 2/2 routes to open v0.2-candidate pool with v0.2-borderline
+        m4 = self.execute(event="review_bridge", reviewers_toml=toml_two, runs=[ci()],
+                          reviews=[review("APPROVED", user="rev1", body="[Strong Accept]"), review("APPROVED", user="rev2", body="[Borderline] Borderline visual cue.")])
+        edits4 = [x["args"] for x in m4 if x["args"][:2] == ["pr", "edit"]]
+        adds4 = [arg for e in edits4 if "--add-label" in e for arg in e[e.index("--add-label") + 1].split(",")]
+        self.assertIn("v0.2-candidate", adds4)
+        self.assertIn("v0.2-borderline", adds4)
 
     def test_unaffiliated_external_approval_is_ignored(self):
         toml_two = 'reviewers_per_pr = 2\nrequired_approvals = 2\ndefault = ["rev1", "rev2"]\n'
@@ -475,24 +491,63 @@ class QueueWorkflowTests(unittest.TestCase):
         raw = (ROOT / ".github/reviewers.toml").read_text(encoding="utf-8")
         cfg = tomllib.loads(raw)
         self.assertNotIn("merge_maintainers", cfg.get("categories", {}))
+        self.assertNotIn("new_task_curation_assignees", cfg.get("categories", {}))
         maintainers = cfg.get("merge_maintainers", [])
+        curators = cfg.get("new_task_curation_assignees", maintainers)
         self.assertTrue(maintainers)
-        approvals = [review(user=f"collaborator{i}") for i in range(cfg["required_approvals"])]
-        # 1. Approved task-fix PR routes to ready-to-merge and assigns merge maintainers.
+        self.assertEqual(curators, ["YihDu"])
+        approvals = [review(user=f"collaborator{i}", body="[Strong Accept]") for i in range(cfg["required_approvals"])]
+        # 1. Approved task-fix PR routes to ready-to-merge ONLY for dedicated task-fix owner / maintainers.
         reg = {"releases": {"v0.1": {"tasks": {TASK: {"git_tree": "1234567"}}}}}
+        m_wrong_fix = self.execute(
+            event="review_bridge", initial_labels=("task-fix",), registry_obj=reg,
+            reviewers_toml=raw, runs=[ci()], reviews=[review(user="lijm48", association="COLLABORATOR")],
+        )
+        self.assert_state(m_wrong_fix, "waiting-on-reviewer", assigned=True)
+
+        # Ineligible pending reviewer on task-fix must NOT block dedicated owner @bijiaxihh from being requested.
+        m_fix_unblock = self.execute(
+            event="workflow_run", initial_labels=("task-fix",), registry_obj=reg,
+            requested_reviewers=("lijm48",), reviewers_toml=raw, runs=[ci()],
+        )
+        rev_posts = [
+            r for x in m_fix_unblock
+            if x["args"][0] == "api" and x["args"][1].endswith("/requested_reviewers")
+            for r in ((x["payload"] or {}).get("reviewers") or [])
+        ]
+        self.assertEqual(rev_posts, ["bijiaxihh"])
+
+        fix_approvals = [review(user="bijiaxihh", association="COLLABORATOR", body="LGTM")]
         mutations = self.execute(
             event="review_bridge", initial_labels=("task-fix",), registry_obj=reg,
-            reviewers_toml=raw, runs=[ci()], reviews=approvals,
+            reviewers_toml=raw, runs=[ci()], reviews=fix_approvals,
         )
         edits, _ = self.assert_state(mutations, "ready-to-merge")
         for login in maintainers:
             self.assertTrue(any("--add-assignee" in e and login in e for e in edits))
-        # 2. Approved new-task PR enters open v0.2-candidate pool without early merge-maintainer assignment.
+        # 2. Unanimous Strong Accept new-task PR routes to ready-to-merge and assigns lead curator (@YihDu) only.
         m_new = self.execute(
             event="review_bridge", reviewers_toml=raw, runs=[ci()], reviews=approvals,
         )
-        edits_new, _ = self.assert_state(m_new, "v0.2-candidate")
-        self.assertFalse(any("--add-assignee" in e for e in edits_new))
+        edits_new, _ = self.assert_state(m_new, "ready-to-merge")
+        for login in curators:
+            self.assertTrue(any("--add-assignee" in e and login in e for e in edits_new))
+        for login in maintainers:
+            if login not in curators:
+                self.assertFalse(any("--add-assignee" in e and login in e for e in edits_new))
+        # 3. Borderline new-task PR enters open v0.2-candidate pool without assigning merge maintainers.
+        bl_approvals = [
+            review(user="collaborator0", body="[Strong Accept]"),
+            review(user="collaborator1", body="[Borderline] Keep in candidate pool."),
+        ]
+        m_bl = self.execute(
+            event="review_bridge", reviewers_toml=raw, runs=[ci()], reviews=bl_approvals,
+        )
+        edits_bl = [x["args"] for x in m_bl if x["args"][:2] == ["pr", "edit"]]
+        adds_bl = [arg for e in edits_bl if "--add-label" in e for arg in e[e.index("--add-label") + 1].split(",")]
+        self.assertIn("v0.2-candidate", adds_bl)
+        self.assertIn("v0.2-borderline", adds_bl)
+        self.assertFalse(any("--add-assignee" in e for e in edits_bl))
 
     def test_ready_to_merge_assigns_merge_maintainer_and_clears_on_push(self):
         toml_m = 'reviewers_per_pr = 2\nrequired_approvals = 2\ndefault = ["rev1", "rev2"]\nmerge_maintainers = ["YihDu"]\n'
@@ -570,13 +625,13 @@ class QueueWorkflowTests(unittest.TestCase):
 
     def test_v02_borderline_removed_before_write_shows_standard_ready_state(self):
         m = self.execute(
-            runs=[ci()], reviews=[review()], initial_labels=("new-task", "v0.2-borderline"),
+            runs=[ci()], reviews=[review(body="[Strong Accept]")], initial_labels=("new-task", "v0.2-borderline"),
             updated_labels=("new-task",),
             reviewers_toml='default = ["human"]\nmerge_maintainers = ["owner"]\n',
         )
-        edits, card = self.assert_state(m, "v0.2-candidate")
-        self.assertFalse(any("--add-assignee" in e and "owner" in e for e in edits))
-        self.assertIn("| **Queue State** | `v0.2-candidate` |", card)
+        edits, card = self.assert_state(m, "ready-to-merge")
+        self.assertTrue(any("--add-assignee" in e and "owner" in e for e in edits))
+        self.assertIn("| **Queue State** | `ready-to-merge` |", card)
 
     def test_hold_design_added_before_write_clears_queue_without_routing(self):
         m = self.execute(
@@ -857,19 +912,30 @@ class QueueWorkflowTests(unittest.TestCase):
         self.assertIn("`1 / 2`", card2)
         self.assertNotIn("2nd reviewer auto-assigned", card2)
 
-        # Final: after 2/2 approvals on new-task, transitions to open v0.2-candidate pool without early merge-maintainer assignment.
+        # Final: after 2/2 clean approvals on new-task, transitions to ready-to-merge assigned to curator;
+        # borderline approval transitions to v0.2-candidate and clears curator assignee.
         secondary = stage2_revs[0]
         m3 = self.execute(
             event="review_bridge",
             queue=["waiting-on-reviewer"],
-            assignees=("YihDu",),
             runs=[ci()],
-            reviews=[review("APPROVED", user=primary), review("APPROVED", user=secondary)],
+            reviews=[review("APPROVED", user=primary, body="[Strong Accept]"), review("APPROVED", user=secondary, body="[Accept]")],
             reviewers_toml=toml_staged,
         )
-        self.assert_state(m3, "v0.2-candidate", assigned=False)
-        edits3 = [x["args"] for x in m3 if x["args"][:2] == ["pr", "edit"]]
-        self.assertTrue(any("--remove-assignee" in e and "YihDu" in e for e in edits3))
+        self.assert_state(m3, "ready-to-merge", assigned=False)
+
+        m3_bl = self.execute(
+            event="review_bridge",
+            queue=["ready-to-merge"],
+            assignees=("YihDu",),
+            runs=[ci()],
+            reviews=[review("APPROVED", user=primary, body="[Strong Accept]"), review("APPROVED", user=secondary, body="[Borderline]")],
+            reviewers_toml=toml_staged + 'new_task_curation_assignees = ["YihDu"]\n',
+        )
+        edits3_bl = [x["args"] for x in m3_bl if x["args"][:2] == ["pr", "edit"]]
+        adds3_bl = [arg for e in edits3_bl if "--add-label" in e for arg in e[e.index("--add-label") + 1].split(",")]
+        self.assertIn("v0.2-candidate", adds3_bl)
+        self.assertTrue(any("--remove-assignee" in e and "YihDu" in e for e in edits3_bl))
 
     def test_staged_review_bounce_rerequests_only_engaged_stage_reviewers(self):
         toml_staged = (
@@ -1085,15 +1151,15 @@ class QueueWorkflowTests(unittest.TestCase):
         ]
         self.assertEqual(patches2, [])
 
-        # 3. new-task PR reaching 2/2 enters v0.2-candidate and NEVER retargets base away from main.
+        # 3. new-task PR reaching 2/2 Strong Accept enters ready-to-merge and NEVER retargets base away from main.
         m3 = self.execute(
             event="review_bridge",
             queue=["waiting-on-reviewer"],
             runs=[ci()],
-            reviews=[review("APPROVED")],
+            reviews=[review("APPROVED", body="[Strong Accept]")],
             base_ref="main",
         )
-        self.assert_state(m3, "v0.2-candidate", assigned=False)
+        self.assert_state(m3, "ready-to-merge", assigned=False)
         patches3 = [
             x["payload"] for x in m3
             if x["args"][0] == "api" and x["args"][1].endswith("/pulls/42") and "PATCH" in x["args"]
@@ -1602,6 +1668,253 @@ class QueueWorkflowTests(unittest.TestCase):
             if m["args"][0] == "api" and m["args"][1].endswith("/pulls/42") and (m["payload"] or {}).get("base")
         ]
         self.assertIn("v0.2-candidates", retargets)
+
+    def test_is_borderline_review_body_boundaries(self):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("_spq_bl", ROOT / ".github" / "scripts" / "sync_pr_queue.py")
+        mod = importlib.util.module_from_spec(spec)
+        assert spec and spec.loader
+        spec.loader.exec_module(mod)
+
+        for body in (
+            "[Borderline] Reasonable task, hold for full eval.",
+            "**[Borderline]** Slight tolerance concern.",
+            "[Borderline] Can we clarify the metric?",
+            "[Borderline] May need more evaluation.",
+            "Verdict: [Borderline Accept]\nDetails...",
+            "### Review\n- Decision: [Borderline]",
+        ):
+            with self.subTest(should_match=body):
+                self.assertTrue(mod.is_borderline_review_body(body))
+
+        for body in (
+            "",
+            "[Strong Accept] Very clean visual bottleneck.",
+            "[Accept] Good to go.",
+            "[Accept] Upgraded from [Borderline].",
+            "[Strong Accept] Previously [Borderline], now fixed cleanly.",
+            "> [Borderline] quoted from another reviewer\n[Strong Accept] I actually think this is strong.",
+            "```\n[Borderline] example\n```\n[Strong Accept]",
+            "Definitely not [Borderline], clearly strong accept.",
+            "[Borderline] is too harsh here; [Strong Accept].",
+            "Verdict: [Borderline] is too harsh.",
+        ):
+            with self.subTest(should_not_match=body):
+                self.assertFalse(mod.is_borderline_review_body(body))
+
+    def test_strict_domain_scoping_pending_balance_single_domain_hold_and_task_fix_isolation(self):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("_spq_dom", ROOT / ".github" / "scripts" / "sync_pr_queue.py")
+        mod = importlib.util.module_from_spec(spec)
+        assert spec and spec.loader
+        spec.loader.exec_module(mod)
+        orig_cfg = mod.load_reviewer_config
+        try:
+            mod.load_reviewer_config = lambda: {
+                "categories": {
+                    "task-fix": ["bijiaxihh"],
+                    "new-task": ["global1", "global2"],
+                },
+                "max_workload": {"haideraltahan": 12},
+                "domains": {
+                    "phys": ["lijm48", "tongxuluo"],
+                    "med": ["WangRongsheng"],
+                    "bio": ["hxwxss", "haideraltahan"],
+                },
+            }
+            # 1. Domain pair balances 1st review by live pending load (NOT historical cumulative load).
+            pick1 = mod.pick_reviewers(
+                "phys-demo-001",
+                pr_author="someone",
+                pr_number=500,
+                count=1,
+                category="new-task",
+                workloads={"lijm48": 60, "tongxuluo": 5},
+                pending_workloads={"lijm48": 8, "tongxuluo": 15},
+            )
+            self.assertEqual(pick1, ["lijm48"])
+
+            # 2. After 1st domain reviewer approves, 2nd slot picks the other domain reviewer strictly.
+            pick2 = mod.pick_reviewers(
+                "phys-demo-001",
+                pr_author="someone",
+                pr_number=500,
+                count=1,
+                exclude={"lijm48"},
+                category="new-task",
+                workloads={"lijm48": 60, "tongxuluo": 5},
+                pending_workloads={"lijm48": 8, "tongxuluo": 15},
+            )
+            self.assertEqual(pick2, ["tongxuluo"])
+
+            # 3. Single-reviewer domain (`med`): after WangRongsheng approves, does NOT spill into global pool.
+            pick_med2 = mod.pick_reviewers(
+                "med-demo-001",
+                pr_author="someone",
+                pr_number=501,
+                count=1,
+                exclude={"WangRongsheng"},
+                category="new-task",
+                workloads={"WangRongsheng": 100, "global1": 0, "global2": 0},
+                pending_workloads={"WangRongsheng": 10, "global1": 0, "global2": 0},
+            )
+            self.assertEqual(pick_med2, [])
+
+            # 4. Capped domain reviewer (`haideraltahan` at 12): `bio` after hxwxss approves holds without global spill.
+            pick_bio2 = mod.pick_reviewers(
+                "bio-demo-001",
+                pr_author="someone",
+                pr_number=502,
+                count=1,
+                exclude={"hxwxss"},
+                category="new-task",
+                workloads={"hxwxss": 50, "haideraltahan": 12, "global1": 0},
+                pending_workloads={"hxwxss": 10, "haideraltahan": 12, "global1": 0},
+            )
+            self.assertEqual(pick_bio2, [])
+
+            # 5. `task-fix` ignores `[domains]` completely and routes exclusively to `categories.task-fix`.
+            pick_fix = mod.pick_reviewers(
+                "phys-demo-001",
+                pr_author="someone",
+                pr_number=503,
+                count=1,
+                category="task-fix",
+                workloads={"bijiaxihh": 5, "lijm48": 0, "tongxuluo": 0},
+                pending_workloads={"bijiaxihh": 5, "lijm48": 0, "tongxuluo": 0},
+            )
+            self.assertEqual(pick_fix, ["bijiaxihh"])
+
+            # 6. Unknown future domain prefix falls back to `categories.new-task`.
+            pick_unknown = mod.pick_reviewers(
+                "astro-demo-001",
+                pr_author="someone",
+                pr_number=504,
+                count=1,
+                category="new-task",
+                workloads={"global1": 10, "global2": 2},
+                pending_workloads={"global1": 10, "global2": 2},
+            )
+            self.assertEqual(pick_unknown, ["global2"])
+
+            # 7. Dedicated `[domain_second_reviewers]` (e.g. `med`): 1st review goes to WangRongsheng;
+            #    2nd review (approval_count=1) balances across YihDu / bijiaxihh / rosierao by live pending load.
+            mod.load_reviewer_config = lambda: {
+                "categories": {"new-task": ["global1"]},
+                "domains": {"med": ["WangRongsheng"]},
+                "domain_second_reviewers": {"med": ["YihDu", "bijiaxihh", "rosierao"]},
+            }
+            pick_med1 = mod.pick_reviewers(
+                "med-demo-002",
+                pr_author="someone",
+                pr_number=505,
+                count=1,
+                category="new-task",
+                pending_workloads={"wangrongsheng": 15, "yihdu": 2, "bijiaxihh": 1, "rosierao": 3},
+                approval_count=0,
+            )
+            self.assertEqual(pick_med1, ["WangRongsheng"])
+
+            pick_med2 = mod.pick_reviewers(
+                "med-demo-002",
+                pr_author="someone",
+                pr_number=505,
+                count=1,
+                exclude={"WangRongsheng"},
+                category="new-task",
+                pending_workloads={"wangrongsheng": 15, "yihdu": 6, "bijiaxihh": 3, "rosierao": 8},
+                approval_count=1,
+            )
+            self.assertEqual(pick_med2, ["bijiaxihh"])
+        finally:
+            mod.load_reviewer_config = orig_cfg
+
+    def test_single_domain_med_holds_at_1_of_2_without_spilling_to_global_pool(self):
+        toml_med = (
+            'reviewers_per_pr = 2\n'
+            'initial_reviewers_per_pr = 1\n'
+            'required_approvals = 2\n'
+            'auto_assign_categories = ["task-fix", "new-task"]\n'
+            '[categories]\n'
+            'new-task = ["global1", "global2"]\n'
+            '[domains]\n'
+            'med = ["WangRongsheng"]\n'
+        )
+        med_files = ({"filename": "tasks/med-fixture-001/task.toml", "status": "added"},)
+        m = self.execute(
+            event="review_bridge",
+            queue=["waiting-on-reviewer"],
+            runs=[ci()],
+            files=med_files,
+            reviews=[review("APPROVED", user="WangRongsheng", body="[Strong Accept]")],
+            reviewers_toml=toml_med,
+        )
+        edits = [x["args"] for x in m if x["args"][:2] == ["pr", "edit"]]
+        self.assertFalse(any("--remove-label" in e and "waiting-on-reviewer" in e for e in edits))
+        self.assertFalse(any(x["args"][0] == "api" and x["args"][1].endswith("/requested_reviewers") for x in m))
+        card = [x["payload"]["body"] for x in m if x.get("payload") and "body" in x["payload"]][-1]
+        self.assertIn("| **Queue State** | `waiting-on-reviewer` |", card)
+        self.assertIn("waiting for 2nd domain reviewer", card)
+        self.assertIn("`med`", card)
+
+    def test_manual_v02_candidate_on_ready_to_merge_new_task_clears_curator_assignee(self):
+        toml_cur = (
+            'reviewers_per_pr = 2\n'
+            'required_approvals = 2\n'
+            'default = ["rev1", "rev2"]\n'
+            'merge_maintainers = ["YihDu", "tongxuluo"]\n'
+            'new_task_curation_assignees = ["YihDu"]\n'
+        )
+        m = self.execute(
+            event="pr_bridge",
+            pr_action="edited",
+            queue=["v0.2-candidate", "ready-to-merge"],
+            assignees=("YihDu",),
+            runs=[ci()],
+            reviews=[review("APPROVED", user="rev1", body="[Strong Accept]"), review("APPROVED", user="rev2", body="[Accept]")],
+            reviewers_toml=toml_cur,
+        )
+        edits = [x["args"] for x in m if x["args"][:2] == ["pr", "edit"]]
+        self.assertTrue(any("--remove-label" in e and "ready-to-merge" in e for e in edits))
+        self.assertTrue(any("--remove-assignee" in e and "YihDu" in e for e in edits))
+
+        # Verify PR Event Bridge subscribes to `labeled`/`unlabeled` for manual label reconciliation.
+        bridge = (ROOT / ".github/workflows/pr-sync-trigger.yml").read_text(encoding="utf-8")
+        self.assertIn("labeled", bridge)
+        self.assertIn("unlabeled", bridge)
+        self.assertIn("v0.2-candidate", bridge)
+
+    def test_review_requested_never_overrides_active_changes_requested(self):
+        m = self.execute(
+            event="pr_bridge",
+            pr_action="review_requested",
+            queue=["waiting-on-author"],
+            runs=[ci()],
+            reviews=[review("CHANGES_REQUESTED", user="rev1", body="[Needs Fix] Fix tolerance.")],
+            reviewers_toml='default = ["rev1", "rev2"]\n',
+        )
+        edits = [x["args"] for x in m if x["args"][:2] == ["pr", "edit"]]
+        self.assertFalse(any("--add-label" in e and "waiting-on-reviewer" in e for e in edits))
+
+    def test_fetch_reviewer_workloads_fails_closed_on_closed_prs_error(self):
+        import importlib.util
+        from unittest import mock
+
+        spec = importlib.util.spec_from_file_location("sync_pr_queue_wl_fail", Path(__file__).resolve().parent / "sync_pr_queue.py")
+        mod = importlib.util.module_from_spec(spec)
+        assert spec and spec.loader
+        spec.loader.exec_module(mod)
+
+        responses = iter([
+            mock.Mock(returncode=0, stdout=json.dumps({
+                "data": {"repository": {"openPrs": {"pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": []}}}
+            }), stderr=""),
+            mock.Mock(returncode=1, stdout="", stderr="rate limit"),
+        ])
+        with mock.patch.object(mod.subprocess, "run", side_effect=lambda *a, **k: next(responses)):
+            self.assertEqual(mod.fetch_reviewer_workloads("owner/repo", {"haideraltahan"}), {})
 
 
 if __name__ == "__main__":

@@ -15,9 +15,20 @@ import argparse
 import datetime as dt
 import json
 import os
+import re
 import subprocess
 import sys
 import urllib.request
+
+_MENTION_RE = re.compile(r"(?<!\w)@([A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?)")
+
+
+def escape_md_cell(text: str) -> str:
+    cleaned = " ".join((text or "").split())
+    for ch, rep in (("\\", "\\\\"), ("|", "\\|"), ("<", "&lt;"), (">", "&gt;"), ("[", "\\["), ("]", "\\]"), ("`", "'")):
+        cleaned = cleaned.replace(ch, rep)
+    cleaned = _MENTION_RE.sub("@\u200b\\1", cleaned)
+    return cleaned
 
 
 def gh_api(endpoint: str, paginate: bool = False) -> object:
@@ -123,28 +134,44 @@ def main() -> int:
     ]
 
     if waiting_reviewer:
+        by_reviewer: dict[str, list[dict]] = {}
+        for e in waiting_reviewer:
+            targets = e["reviewers"] or ["_unassigned_"]
+            for rev in targets:
+                by_reviewer.setdefault(rev, []).append(e)
+        lines.extend([
+            "#### Pending Reviews by Reviewer",
+            "| Reviewer | Pending PRs | Max Idle |",
+            "| :--- | ---: | ---: |",
+        ])
+        for rev, items in sorted(by_reviewer.items(), key=lambda kv: (-len(kv[1]), kv[0].lower())):
+            rev_disp = f"@{rev}" if rev != "_unassigned_" else "_unassigned_"
+            max_idle = max(x["age"] for x in items)
+            lines.append(f"| {rev_disp} | `{len(items)}` | {max_idle:.1f}d |")
+        lines.append("")
+
         lines.extend(["#### Waiting on Reviewer", "| Reviewer(s) | PR | Author | Idle |", "| :--- | :--- | :--- | ---: |"])
         for e in sorted(waiting_reviewer, key=lambda x: -x["age"]):
             revs = ", ".join(f"@{u}" for u in e["reviewers"]) if e["reviewers"] else "_unassigned_"
-            lines.append(f"| {revs} | [#{e['number']}]({e['url']}) {e['title']} | @{e['author']} | {e['age']:.1f}d |")
+            lines.append(f"| {revs} | [#{e['number']}]({e['url']}) {escape_md_cell(e['title'])} | @{e['author']} | {e['age']:.1f}d |")
         lines.append("")
 
     if ready:
         lines.extend(["#### Ready to Merge", "| PR | Author | Idle |", "| :--- | :--- | ---: |"])
         for e in ready:
-            lines.append(f"| [#{e['number']}]({e['url']}) {e['title']} | @{e['author']} | {e['age']:.1f}d |")
+            lines.append(f"| [#{e['number']}]({e['url']}) {escape_md_cell(e['title'])} | @{e['author']} | {e['age']:.1f}d |")
         lines.append("")
 
     if held:
         lines.extend(["#### Held for Design or Selection", "| Label | PR | Author | Idle |", "| :--- | :--- | :--- | ---: |"])
         for label, e in sorted(held, key=lambda item: item[1]["number"]):
-            lines.append(f"| `{label}` | [#{e['number']}]({e['url']}) {e['title']} | @{e['author']} | {e['age']:.1f}d |")
+            lines.append(f"| `{label}` | [#{e['number']}]({e['url']}) {escape_md_cell(e['title'])} | @{e['author']} | {e['age']:.1f}d |")
         lines.append("")
 
     if untriaged:
         lines.extend(["#### Untriaged (Pending Rebase / Initial CI)", "| PR | Author | Idle |", "| :--- | :--- | ---: |"])
         for e in sorted(untriaged, key=lambda x: x["number"]):
-            lines.append(f"| [#{e['number']}]({e['url']}) {e['title']} | @{e['author']} | {e['age']:.1f}d |")
+            lines.append(f"| [#{e['number']}]({e['url']}) {escape_md_cell(e['title'])} | @{e['author']} | {e['age']:.1f}d |")
         lines.append("")
 
     report = "\n".join(lines)

@@ -55,6 +55,23 @@ _HEADER_OR_META_LINE_RE = re.compile(
     r"(?i)^\s*(?:#{1,6}\s+|(?:[-+]\s+)?(?:mode|task|pr|category|review)\s*:)"
 )
 _FENCE_OPEN_RE = re.compile(r"^\s*(`{3,}|~{3,})")
+_BORDERLINE_TAG_RE = re.compile(r"(?i)\[\s*borderline(?:\s+accept)?\s*\]")
+_LEADING_CLEAN_ACCEPT_LINE_RE = re.compile(
+    r"(?i)^\s*(?:[-+]\s+|#{1,6}\s+)*"
+    r"(?:(?:(?:final|updated|revised|overall|current|new)\s+|mode\s*&\s*)?(?:verdict|decision|recommendation)\s*:\s*)?"
+    r"\[\s*(?:strong\s+accept|accept)\s*\]"
+    r"(?:\s|$|[:—–\-.,!(])"
+)
+_LEADING_BORDERLINE_LINE_RE = re.compile(
+    r"(?i)^\s*(?:[-+]\s+|#{1,6}\s+)*"
+    r"(?:(?:(?:final|updated|revised|overall|current|new)\s+|mode\s*&\s*)?(?:verdict|decision|recommendation)\s*:\s*)?"
+    r"\[\s*borderline(?:\s+accept)?\s*\]"
+    r"(?:\s|$|[:—–\-.,!(])"
+)
+_META_DISCUSSION_AFTER_BORDERLINE_RE = re.compile(
+    r"(?i)\[\s*borderline(?:\s+accept)?\s*\]\s+"
+    r"(?:is|was|are|were|seems?|feels?|looks?|sounds?|isn['’]t|aren['’]t)\b"
+)
 STAGING_BRANCH = "v0.2-candidates"
 
 CANONICAL_LABELS = {
@@ -63,8 +80,9 @@ CANONICAL_LABELS = {
     "infra": ("5319E7", "Repository infrastructure, CI, or documentation update"),
     "waiting-on-author": ("E99695", "CI failed or reviewer requested changes; action on PR author"),
     "waiting-on-reviewer": ("FBCA04", "Automated CI passed; ready for human reviewers"),
-    "ready-to-merge": ("2CBE4E", "CI passed and required reviewers approved; ready for squash merge"),
-    "v0.2-candidate": ("1D76DB", "Passed 2/2 review; held open in pre-release v0.2 evaluation pool"),
+    "ready-to-merge": ("2CBE4E", "CI passed and required reviewers approved; ready for admin merge or v0.2-candidate curation"),
+    "v0.2-candidate": ("1D76DB", "Passed review (borderline or admin-selected); held open in pre-release v0.2 evaluation pool"),
+    "v0.2-borderline": ("D4C5F9", "Approved with borderline reservations; held in v0.2-candidate pool for full-eval selection"),
 }
 
 QUEUE_LABELS = ("waiting-on-author", "waiting-on-reviewer", "ready-to-merge", "v0.2-candidate")
@@ -153,6 +171,10 @@ def configured_reviewer_logins() -> set[str]:
         for u in pool or []:
             if str(u).strip():
                 handles.add(str(u).strip().lower())
+    for pool in (cfg.get("domain_second_reviewers") or {}).values():
+        for u in pool or []:
+            if str(u).strip():
+                handles.add(str(u).strip().lower())
     return handles
 
 
@@ -188,6 +210,58 @@ def merge_maintainers() -> list[str]:
             seen.add(s.lower())
             out.append(s)
     return out
+
+
+def new_task_curation_assignees() -> list[str]:
+    """Return assignees notified when a `new-task` PR reaches 2/2 Strong Accept (`ready-to-merge`)."""
+    cfg = load_reviewer_config()
+    raw = cfg.get("new_task_curation_assignees")
+    if raw is None:
+        return merge_maintainers()
+    out: list[str] = []
+    seen: set[str] = set()
+    for u in raw or []:
+        s = str(u).strip()
+        if s and s.lower() not in seen:
+            seen.add(s.lower())
+            out.append(s)
+    return out
+
+
+def domain_pool_for_task(task_id: str, category: str | None = None, cfg: dict | None = None) -> list[str]:
+    """Return configured domain reviewers for a task prefix (disabled for `task-fix`)."""
+    if category == "task-fix" or not task_id:
+        return []
+    data = load_reviewer_config() if cfg is None else cfg
+    prefix = task_id.split("-")[0]
+    raw = (data.get("domains") or {}).get(prefix) or []
+    return [str(u).strip() for u in raw if str(u).strip()]
+
+
+def domain_second_pool_for_task(task_id: str, category: str | None = None, cfg: dict | None = None) -> list[str]:
+    """Return optional dedicated 2nd-review pool for a task prefix (disabled for `task-fix`)."""
+    if category == "task-fix" or not task_id:
+        return []
+    data = load_reviewer_config() if cfg is None else cfg
+    prefix = task_id.split("-")[0]
+    raw = (data.get("domain_second_reviewers") or {}).get(prefix) or []
+    return [str(u).strip() for u in raw if str(u).strip()]
+
+
+def approval_roster_for_category(category: str | None, cfg: dict | None = None) -> tuple[set[str], bool]:
+    """Return `(eligible_roster_low, strict_roster)` for review verdict eligibility.
+
+    When `task-fix` has an explicit dedicated `[categories].task-fix` pool, restrict
+    approval eligibility strictly to `[categories].task-fix` plus `merge_maintainers` so
+    reviewers from unrelated `new-task` domain pools cannot inadvertently approve `task-fix`.
+    """
+    data = load_reviewer_config() if cfg is None else cfg
+    if category == "task-fix":
+        fix_pool = [str(u).strip().lower() for u in ((data.get("categories") or {}).get("task-fix") or []) if str(u).strip()]
+        if fix_pool:
+            maintainers_low = {str(u).strip().lower() for u in (data.get("merge_maintainers") or []) if str(u).strip()}
+            return set(fix_pool) | maintainers_low, True
+    return configured_reviewer_logins(), False
 
 
 def reviewer_max_workloads(cfg: dict | None = None) -> dict[str, int]:
@@ -242,40 +316,59 @@ def sync_merge_assignees(
     pr_author: str,
     current_assignees: set[str],
     target_state: str | None,
+    category_label: str | None = None,
     dry_run: bool = False,
 ) -> None:
-    """Assign merge maintainers when ready-to-merge (sends GitHub email), and unassign otherwise."""
-    maintainers = [m for m in merge_maintainers() if m.lower() != pr_author.lower()]
-    if not maintainers:
+    """Assign maintainers when ready-to-merge (sends GitHub email), and unassign otherwise.
+
+    - `new-task` (2/2 Strong Accept -> `ready-to-merge`): assigns `new_task_curation_assignees`
+      (defaults to `merge_maintainers` if unset), allowing the lead curator or any admin to
+      merge or apply `v0.2-candidate`.
+    - `task-fix` (1/1 -> `ready-to-merge`): assigns `merge_maintainers`.
+    """
+    all_managed: list[str] = []
+    seen_all: set[str] = set()
+    for u in [*merge_maintainers(), *new_task_curation_assignees()]:
+        low = u.lower()
+        if low != pr_author.lower() and low not in seen_all:
+            seen_all.add(low)
+            all_managed.append(u)
+    if not all_managed:
         return
+
+    desired_raw = new_task_curation_assignees() if category_label == "new-task" else merge_maintainers()
+    desired = [m for m in desired_raw if m.lower() != pr_author.lower()] if target_state == "ready-to-merge" else []
+    desired_low = {m.lower() for m in desired}
     cur_low = {a.lower(): a for a in current_assignees}
-    if target_state == "ready-to-merge":
-        for m in maintainers:
-            if m.lower() in cur_low:
-                continue
-            print(f"PR #{pr_number}: ready-to-merge -> assigning merge maintainer @{m}")
-            if not dry_run:
-                proc = subprocess.run(
-                    ["gh", "pr", "edit", str(pr_number), "--repo", repo, "--add-assignee", m],
-                    text=True,
-                    capture_output=True,
-                )
-                if proc.returncode != 0:
-                    print(f"::warning::Failed to assign @{m} on PR #{pr_number}: {proc.stderr.strip()}")
-    else:
-        for m in maintainers:
-            actual = cur_low.get(m.lower())
-            if not actual:
-                continue
-            print(f"PR #{pr_number}: no longer ready-to-merge -> unassigning merge maintainer @{actual}")
-            if not dry_run:
-                proc = subprocess.run(
-                    ["gh", "pr", "edit", str(pr_number), "--repo", repo, "--remove-assignee", actual],
-                    text=True,
-                    capture_output=True,
-                )
-                if proc.returncode != 0:
-                    print(f"::warning::Failed to unassign @{actual} on PR #{pr_number}: {proc.stderr.strip()}")
+
+    for m in desired:
+        if m.lower() in cur_low:
+            continue
+        print(f"PR #{pr_number}: ready-to-merge -> assigning maintainer @{m}")
+        if not dry_run:
+            proc = subprocess.run(
+                ["gh", "pr", "edit", str(pr_number), "--repo", repo, "--add-assignee", m],
+                text=True,
+                capture_output=True,
+            )
+            if proc.returncode != 0:
+                print(f"::warning::Failed to assign @{m} on PR #{pr_number}: {proc.stderr.strip()}")
+
+    for m in all_managed:
+        if m.lower() in desired_low:
+            continue
+        actual = cur_low.get(m.lower())
+        if not actual:
+            continue
+        print(f"PR #{pr_number}: clearing maintainer assignee @{actual}")
+        if not dry_run:
+            proc = subprocess.run(
+                ["gh", "pr", "edit", str(pr_number), "--repo", repo, "--remove-assignee", actual],
+                text=True,
+                capture_output=True,
+            )
+            if proc.returncode != 0:
+                print(f"::warning::Failed to unassign @{actual} on PR #{pr_number}: {proc.stderr.strip()}")
 
 
 def ensure_v02_merge_base(
@@ -336,7 +429,7 @@ def fetch_reviewer_workloads(repo: str, roster: set[str]) -> dict[str, int]:
             author { login }
             labels(first: 15) { nodes { name } }
             reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { login } } } }
-            reviews(last: 20) { nodes { author { login } state } }
+            reviews(first: 100) { pageInfo { hasNextPage } nodes { author { login } state } }
           }
         }
       }
@@ -350,7 +443,7 @@ def fetch_reviewer_workloads(repo: str, roster: set[str]) -> dict[str, int]:
           nodes {
             author { login }
             labels(first: 15) { nodes { name } }
-            reviews(last: 20) { nodes { author { login } state } }
+            reviews(first: 100) { pageInfo { hasNextPage } nodes { author { login } state } }
           }
         }
       }
@@ -370,7 +463,8 @@ def fetch_reviewer_workloads(repo: str, roster: set[str]) -> dict[str, int]:
             return None
 
     cursor: str | None = None
-    for _ in range(5):
+    open_complete = False
+    for _ in range(10):
         vars_open = {"owner": owner, "name": name}
         if cursor:
             vars_open["cursor"] = cursor
@@ -390,6 +484,8 @@ def fetch_reviewer_workloads(repo: str, roster: set[str]) -> dict[str, int]:
                 u = str(((rr.get("requestedReviewer") or {}).get("login")) or "").lower()
                 if u in roster_low and u != author_low:
                     engaged.add(u)
+            if (((pr.get("reviews") or {}).get("pageInfo") or {}).get("hasNextPage")):
+                return {}
             for rv in (pr.get("reviews") or {}).get("nodes") or []:
                 u = str(((rv.get("author") or {}).get("login")) or "").lower()
                 if u in roster_low and u != author_low and rv.get("state") in {"APPROVED", "CHANGES_REQUESTED"}:
@@ -398,18 +494,23 @@ def fetch_reviewer_workloads(repo: str, roster: set[str]) -> dict[str, int]:
                 loads[u] += 1
         pi = conn.get("pageInfo") or {}
         if not pi.get("hasNextPage") or not pi.get("endCursor"):
+            open_complete = True
             break
         cursor = str(pi["endCursor"])
+    if not open_complete:
+        return {}
 
     closed_cursor: str | None = None
-    for _ in range(15):
+    closed_complete = False
+    for _ in range(30):
         vars_closed = {"owner": owner, "name": name}
         if closed_cursor:
             vars_closed["cursor"] = closed_cursor
         res_closed = run_gql(closed_query, vars_closed)
         closed_conn = (((res_closed or {}).get("data") or {}).get("repository") or {}).get("closedPrs")
         if not isinstance(closed_conn, dict):
-            break
+            # Fail closed on partial/failed closed-PR accounting so capped reviewers are never over-assigned.
+            return {}
         for pr in closed_conn.get("nodes") or []:
             if not isinstance(pr, dict):
                 continue
@@ -417,6 +518,8 @@ def fetch_reviewer_workloads(repo: str, roster: set[str]) -> dict[str, int]:
             if "design-todo" in lbls or "infra" in lbls:
                 continue
             author_low = str(((pr.get("author") or {}).get("login")) or "").lower()
+            if (((pr.get("reviews") or {}).get("pageInfo") or {}).get("hasNextPage")):
+                return {}
             reviewers_seen: set[str] = set()
             for rv in (pr.get("reviews") or {}).get("nodes") or []:
                 u = str(((rv.get("author") or {}).get("login")) or "").lower()
@@ -426,10 +529,84 @@ def fetch_reviewer_workloads(repo: str, roster: set[str]) -> dict[str, int]:
                 loads[u] += 1
         pi_closed = closed_conn.get("pageInfo") or {}
         if not pi_closed.get("hasNextPage") or not pi_closed.get("endCursor"):
+            closed_complete = True
             break
         closed_cursor = str(pi_closed["endCursor"])
+    if not closed_complete:
+        return {}
 
     return loads
+
+
+def fetch_reviewer_pending_loads(repo: str, roster: set[str]) -> dict[str, int]:
+    """Fetch live pending review-request counts on open non-draft, non-infra, non-design-todo PRs.
+
+    Used to balance 1st-review assignments evenly across domain reviewers by live backlog,
+    so reviewers with high historical closed-PR counts are not starved or overloaded relative
+    to teammates with low historical counts.
+    Returns {} on any error (e.g. offline unit-test stub).
+    """
+    if not roster or "/" not in repo:
+        return {}
+    owner, name = repo.split("/", 1)
+    roster_low = {u.lower() for u in roster}
+    pending = {u: 0 for u in roster_low}
+
+    query = """
+    query($owner: String!, $name: String!, $cursor: String) {
+      repository(owner: $owner, name: $name) {
+        openPrs: pullRequests(states: OPEN, first: 100, after: $cursor) {
+          pageInfo { hasNextPage endCursor }
+          nodes {
+            isDraft
+            author { login }
+            labels(first: 15) { nodes { name } }
+            reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { login } } } }
+          }
+        }
+      }
+    }
+    """
+
+    cursor: str | None = None
+    for _ in range(5):
+        cmd = [
+            "gh", "api", "graphql",
+            "-f", f"query={query}",
+            "-f", f"owner={owner}",
+            "-f", f"name={name}",
+        ]
+        if cursor:
+            cmd.extend(["-f", f"cursor={cursor}"])
+        proc = subprocess.run(cmd, text=True, capture_output=True)
+        if proc.returncode != 0 or not proc.stdout.strip():
+            return {}
+        try:
+            res = json.loads(proc.stdout)
+        except Exception:
+            return {}
+        conn = (((res or {}).get("data") or {}).get("repository") or {}).get("openPrs")
+        if not isinstance(conn, dict):
+            return {}
+        for pr in conn.get("nodes") or []:
+            if not isinstance(pr, dict) or pr.get("isDraft"):
+                continue
+            lbls = {str(l.get("name") or "") for l in ((pr.get("labels") or {}).get("nodes") or [])}
+            if "design-todo" in lbls or "infra" in lbls:
+                continue
+            author_low = str(((pr.get("author") or {}).get("login")) or "").lower()
+            requested_users: set[str] = set()
+            for rr in (pr.get("reviewRequests") or {}).get("nodes") or []:
+                u = str(((rr.get("requestedReviewer") or {}).get("login")) or "").lower()
+                if u in roster_low and u != author_low:
+                    requested_users.add(u)
+            for u in requested_users:
+                pending[u] += 1
+        pi = conn.get("pageInfo") or {}
+        if not pi.get("hasNextPage") or not pi.get("endCursor"):
+            break
+        cursor = str(pi["endCursor"])
+    return pending
 
 
 def pick_reviewers(
@@ -440,6 +617,8 @@ def pick_reviewers(
     exclude: set[str] | None = None,
     category: str | None = None,
     workloads: dict[str, int] | None = None,
+    pending_workloads: dict[str, int] | None = None,
+    approval_count: int = 0,
 ) -> list[str]:
     if count is not None and count <= 0:
         return []
@@ -449,8 +628,25 @@ def pick_reviewers(
     prefix = task_id.split("-")[0]
     cat_pool = list((cfg.get("categories") or {}).get(category or "") or [])
     base_pool = cat_pool if cat_pool else list(cfg.get("default") or [])
-    domain_pool = list(cfg.get("domains", {}).get(prefix) or [])
-    raw_pool: list[str] = domain_pool + base_pool
+    domain_pool = domain_pool_for_task(task_id, category=category, cfg=cfg)
+    second_pool = domain_second_pool_for_task(task_id, category=category, cfg=cfg)
+    # Strict domain scoping:
+    # - Once 1/2 approval is reached and `[domain_second_reviewers].<prefix>` is configured,
+    #   prefer that dedicated 2nd-review pool (falling back to primary `domain_pool` only if
+    #   everyone in the 2nd pool is excluded/author).
+    # - For 1st review (approval_count == 0), use `domain_pool` (with `second_pool` as
+    #   in-domain fallback if the sole 1st reviewer is the PR author).
+    # - Never spill over into unrelated global reviewers when a domain pool is configured.
+    if domain_pool or second_pool:
+        if approval_count >= 1 and second_pool:
+            primary_dom = second_pool
+            raw_pool: list[str] = second_pool + [u for u in domain_pool if u.lower() not in {s.lower() for s in second_pool}]
+        else:
+            primary_dom = domain_pool
+            raw_pool = domain_pool + [u for u in second_pool if u.lower() not in {d.lower() for d in domain_pool}]
+    else:
+        primary_dom = []
+        raw_pool = base_pool
     caps = reviewer_max_workloads(cfg)
     excluded = {pr_author.lower()} | {u.lower() for u in (exclude or set())}
     candidates: list[str] = []
@@ -468,16 +664,27 @@ def pick_reviewers(
     if not candidates:
         return []
     take = len(candidates) if count is None else min(count, len(candidates))
-    if workloads:
-        domain_low = {str(u).strip().lower() for u in domain_pool}
-        ordered = sorted(
-            candidates,
-            key=lambda u: (
-                0 if u.lower() in domain_low else 1,
-                workloads.get(u.lower(), 0),
-                int(hashlib.sha256(f"{prefix}:{pr_number}:{u.lower()}".encode()).hexdigest(), 16),
-            ),
-        )
+    if pending_workloads or workloads:
+        domain_low = {str(u).strip().lower() for u in primary_dom}
+        if pending_workloads:
+            ordered = sorted(
+                candidates,
+                key=lambda u: (
+                    0 if u.lower() in domain_low else 1,
+                    pending_workloads.get(u.lower(), 0),
+                    (workloads or {}).get(u.lower(), 0),
+                    int(hashlib.sha256(f"{prefix}:{pr_number}:{u.lower()}".encode()).hexdigest(), 16),
+                ),
+            )
+        else:
+            ordered = sorted(
+                candidates,
+                key=lambda u: (
+                    0 if u.lower() in domain_low else 1,
+                    (workloads or {}).get(u.lower(), 0),
+                    int(hashlib.sha256(f"{prefix}:{pr_number}:{u.lower()}".encode()).hexdigest(), 16),
+                ),
+            )
         return ordered[:take]
     start = int(hashlib.sha256(f"{prefix}:{pr_number}".encode()).hexdigest(), 16) % len(candidates)
     return [candidates[(start + offset) % len(candidates)] for offset in range(take)]
@@ -580,18 +787,9 @@ def latest_pr_ci(repo: str, pr: dict) -> tuple[str | None, str]:
     return conclusion, url
 
 
-def is_explicit_reject_review_body(body: str) -> bool:
-    """Return True only when a review opens with an unambiguous `[Reject]` verdict tag.
-
-    Intentionally strict to avoid false closures:
-    - Ignores fenced code blocks, blockquotes (`> [Reject]`), meta-discussion like
-      `[Reject] is too harsh`, casual mid-body mentions, and mixed verdicts containing
-      `[Needs Fix]`, `[Borderline]`, or `[Strong Accept]`.
-    - Matches `[Reject]`, `**[Reject]**`, `[Strong Reject]`, or `Verdict: [Reject]`
-      on line 1, or lines 2-3 only when every preceding line is a short heading/metadata line.
-    """
+def _strip_comments_and_code_fences(body: str) -> list[str]:
+    """Return normalized non-empty lines outside HTML comments and CommonMark code fences."""
     cleaned = re.sub(r"<!--.*?-->", "", body or "", flags=re.S)
-    # Strip fenced code blocks (tracking CommonMark fence char and length) so quoted examples never trigger auto-close.
     non_code_lines: list[str] = []
     in_fence = False
     fence_char = ""
@@ -617,6 +815,66 @@ def is_explicit_reject_review_body(body: str) -> bool:
         norm = re.sub(r"[`*_]+", "", stripped).strip()
         if norm:
             non_code_lines.append(norm)
+    return non_code_lines
+
+
+def is_borderline_review_body(body: str) -> bool:
+    """Return True when an APPROVED review explicitly flags `[Borderline]` / `[Borderline Accept]`.
+
+    Precedence & safety rules:
+    - Ignores fenced code blocks and blockquotes (`> ...`).
+    - Explicit leading verdict lines (`[Strong Accept]` / `[Accept]` within lines 1-3)
+      take precedence over incidental mentions like `[Accept] Upgraded from [Borderline].`,
+      unless a later line opens with an explicit standalone `[Borderline]` verdict.
+    - Ignores negated mentions (`not [Borderline]`) and copula meta-discussion
+      (`[Borderline] is too harsh`), while preserving normal reviewer prose such as
+      `[Borderline] Can we clarify the metric?` or `[Borderline] May need more evaluation.`.
+    """
+    lines = [ln for ln in _strip_comments_and_code_fences(body) if not ln.startswith(">")]
+    if not lines:
+        return False
+
+    # 1. Explicit leading [Borderline] verdict line always wins (unless copula meta-discussion).
+    for ln in lines[:3]:
+        if _LEADING_BORDERLINE_LINE_RE.match(ln) and not _META_DISCUSSION_AFTER_BORDERLINE_RE.search(ln):
+            return True
+
+    # 2. Explicit leading [Strong Accept] / [Accept] verdict takes precedence over prose
+    #    mentions like "Upgraded from [Borderline]", unless a later line opens with a
+    #    competing standalone [Borderline] verdict.
+    has_leading_clean = any(
+        _LEADING_CLEAN_ACCEPT_LINE_RE.match(ln) and not _LEADING_BORDERLINE_LINE_RE.match(ln)
+        for ln in lines[:3]
+    )
+    if has_leading_clean:
+        return any(
+            _LEADING_BORDERLINE_LINE_RE.match(ln) and not _META_DISCUSSION_AFTER_BORDERLINE_RE.search(ln)
+            for ln in lines[1:]
+        )
+
+    # 3. Otherwise scan remaining non-quoted lines for an affirmative [Borderline] tag.
+    for ln in lines:
+        for m in _BORDERLINE_TAG_RE.finditer(ln):
+            prefix = ln[max(0, m.start() - 28) : m.start()].lower()
+            if re.search(r"\b(?:not|no|never|neither|non-|isn['’]t|is\s+not|without)\s*$", prefix):
+                continue
+            if _META_DISCUSSION_AFTER_BORDERLINE_RE.match(ln[m.start() :]):
+                continue
+            return True
+    return False
+
+
+def is_explicit_reject_review_body(body: str) -> bool:
+    """Return True only when a review opens with an unambiguous `[Reject]` verdict tag.
+
+    Intentionally strict to avoid false closures:
+    - Ignores fenced code blocks, blockquotes (`> [Reject]`), meta-discussion like
+      `[Reject] is too harsh`, casual mid-body mentions, and mixed verdicts containing
+      `[Needs Fix]`, `[Borderline]`, or `[Strong Accept]`.
+    - Matches `[Reject]`, `**[Reject]**`, `[Strong Reject]`, or `Verdict: [Reject]`
+      on line 1, or lines 2-3 only when every preceding line is a short heading/metadata line.
+    """
+    non_code_lines = _strip_comments_and_code_fences(body)
     if not non_code_lines:
         return False
     # Fail closed if any line anywhere opens with a competing verdict tag (e.g. [Needs Fix] on line 4).
@@ -642,10 +900,11 @@ def latest_human_review_state(
     head_sha: str,
     required_approvals: int = 1,
     eligible_roster: set[str] | None = None,
-) -> tuple[str | None, int, list[str], list[str], list[str], list[str], list[str]]:
+    strict_roster: bool = False,
+) -> tuple[str | None, int, list[str], list[str], list[str], list[str], list[str], list[str]]:
     reviews = gh_api(f"repos/{repo}/pulls/{pr_number}/reviews?per_page=100", paginate=True) or []
     roster = eligible_roster if eligible_roster is not None else configured_reviewer_logins()
-    latest_by_user: dict[str, tuple[str, str, bool]] = {}
+    latest_by_user: dict[str, tuple[str, str, bool, bool]] = {}
     stale_roster_by_user: dict[str, str] = {}
     prior_approved_by_user: dict[str, str] = {}
     for r in reviews:  # type: ignore[union-attr]
@@ -656,8 +915,11 @@ def latest_human_review_state(
         if not user or user.lower() == pr_author.lower() or utype == "Bot" or user.endswith("[bot]"):
             continue
         low = user.lower()
-        # Only count configured reviewers or repository collaborators/owners/members
-        if low not in roster and assoc not in ELIGIBLE_ASSOCIATIONS:
+        # Only count configured reviewers (or repository collaborators/owners/members unless strict_roster)
+        if strict_roster:
+            if low not in roster:
+                continue
+        elif low not in roster and assoc not in ELIGIBLE_ASSOCIATIONS:
             continue
         if state in {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}:
             if state == "DISMISSED":
@@ -673,18 +935,19 @@ def latest_human_review_state(
                 else:
                     prior_approved_by_user.pop(low, None)
             else:
-                is_reject = state == "CHANGES_REQUESTED" and is_explicit_reject_review_body(
-                    str(r.get("body") or "")
-                )
-                latest_by_user[low] = (user, state, is_reject)
+                rbody = str(r.get("body") or "")
+                is_reject = state == "CHANGES_REQUESTED" and is_explicit_reject_review_body(rbody)
+                is_borderline = state == "APPROVED" and is_borderline_review_body(rbody)
+                latest_by_user[low] = (user, state, is_reject, is_borderline)
                 stale_roster_by_user.pop(low, None)
                 prior_approved_by_user.pop(low, None)
-    approvers = [u for u, st, _ in latest_by_user.values() if st == "APPROVED"]
-    decisive_users = [u for u, _, _ in latest_by_user.values()]
-    reject_reviewers = [u for u, st, is_rej in latest_by_user.values() if st == "CHANGES_REQUESTED" and is_rej]
+    approvers = [u for u, st, _, _ in latest_by_user.values() if st == "APPROVED"]
+    borderline_approvers = [u for u, st, _, is_bl in latest_by_user.values() if st == "APPROVED" and is_bl]
+    decisive_users = [u for u, _, _, _ in latest_by_user.values()]
+    reject_reviewers = [u for u, st, is_rej, _ in latest_by_user.values() if st == "CHANGES_REQUESTED" and is_rej]
     stale_reviewers = list(stale_roster_by_user.values())
     prior_approvers = list(prior_approved_by_user.values())
-    if any(st == "CHANGES_REQUESTED" for _, st, _ in latest_by_user.values()):
+    if any(st == "CHANGES_REQUESTED" for _, st, _, _ in latest_by_user.values()):
         return (
             "CHANGES_REQUESTED",
             len(approvers),
@@ -693,6 +956,7 @@ def latest_human_review_state(
             stale_reviewers,
             reject_reviewers,
             prior_approvers,
+            borderline_approvers,
         )
     if len(approvers) >= required_approvals:
         return (
@@ -703,8 +967,18 @@ def latest_human_review_state(
             stale_reviewers,
             reject_reviewers,
             prior_approvers,
+            borderline_approvers,
         )
-    return None, len(approvers), approvers, decisive_users, stale_reviewers, reject_reviewers, prior_approvers
+    return (
+        None,
+        len(approvers),
+        approvers,
+        decisive_users,
+        stale_reviewers,
+        reject_reviewers,
+        prior_approvers,
+        borderline_approvers,
+    )
 
 
 def fetch_remote_task_toml(repo: str, head_sha: str, task_id: str) -> dict | None:
@@ -1006,10 +1280,18 @@ def upsert_sticky_overview(
 
     if category_label in {"task-fix", "new-task"}:
         if category_label == "new-task":
-            lines.append(
-                "| **Evaluation Pool** | `v0.2-candidate` Open evaluation pool "
-                "(stays open after `2/2` review without early merge; tasks selected after full benchmark eval merge into `main` for Official Release `v0.2.0`) |"
-            )
+            if queue_state == "ready-to-merge":
+                curators = ", ".join(f"@{u}" for u in new_task_curation_assignees()) or "admins"
+                lines.append(
+                    f"| **Evaluation Pool** | `ready-to-merge` (2/2 Strong Accept — assigned to {curators}; "
+                    "admins may merge or apply `v0.2-candidate` to hold in the pre-release evaluation pool) |"
+                )
+            else:
+                lines.append(
+                    "| **Evaluation Pool** | `v0.2-candidate` / `ready-to-merge` "
+                    "(2/2 `[Strong Accept]` routes to `ready-to-merge` for admin decision; "
+                    "`[Borderline]` approvals hold in the open `v0.2-candidate` evaluation pool) |"
+                )
         elif base_ref in {STAGING_BRANCH, "v0.2"}:
             lines.append(
                 f"| **Merge Target** | `{base_ref}` (pre-release staging branch; base branch set to `{base_ref}` — ships in Official Release `v0.2.0`) |"
@@ -1250,6 +1532,7 @@ def handle_pr(
 
     reviewers_per_pr, required_approvals, initial_reviewers_per_pr = reviewer_policy(category_label)
     roster = configured_reviewer_logins()
+    eligible_approval_roster, strict_approval_roster = approval_roster_for_category(category_label)
 
     ci_conclusion, ci_run_url = latest_pr_ci(repo, pr)
     (
@@ -1260,13 +1543,15 @@ def handle_pr(
         stale_reviewers,
         reject_reviewers,
         prior_approvers,
+        borderline_approvers,
     ) = latest_human_review_state(
         repo,
         pr_number,
         pr_author,
         head_sha,
         required_approvals=required_approvals,
-        eligible_roster=roster,
+        eligible_roster=eligible_approval_roster,
+        strict_roster=strict_approval_roster,
     )
     # Re-read PR right before mutating to guard against head advancement or draft toggle.
     current = gh_api(f"repos/{repo}/pulls/{pr_number}")
@@ -1326,10 +1611,11 @@ def handle_pr(
         and not stale_reviewers
         and event_kind != "review_requested"
     )
+    has_borderline_signal = ("v0.2-borderline" in current_labels) or bool(borderline_approvers)
     borderline = (
         ci_conclusion == "success"
         and (verdict == "APPROVED" or manual_candidate_hold)
-        and "v0.2-borderline" in current_labels
+        and has_borderline_signal
     )
     # Gate unassigned new-task PRs missing mandatory PR-body evidence before consuming reviewer slots.
     # Never strip already-assigned reviewers or already-reviewed PRs mid-flight.
@@ -1356,19 +1642,28 @@ def handle_pr(
     elif ci_conclusion != "success":
         target = "waiting-on-author"
     else:
-        if event_kind == "review_requested" and verdict != "APPROVED":
+        if event_kind == "review_requested" and verdict not in {"APPROVED", "CHANGES_REQUESTED"}:
             target = "waiting-on-reviewer"
-        elif verdict == "APPROVED" or manual_candidate_hold:
-            # New tasks stay open in the `v0.2-candidate` evaluation pool (preserving
-            # `v0.2-borderline` when present) until final post-eval release selection;
-            # existing-task `task-fix` repairs route to `ready-to-merge`.
-            target = "v0.2-candidate" if category_label == "new-task" else "ready-to-merge"
+        elif manual_candidate_hold:
+            target = "v0.2-candidate"
+        elif verdict == "APPROVED":
+            # Two-track 2/2 routing for `new-task`:
+            # - Any `[Borderline]` approval or `v0.2-borderline` label -> open `v0.2-candidate` pool.
+            # - Unanimous Strong Accept / Accept (no borderline) -> `ready-to-merge` assigned to lead curator/admins.
+            # Existing-task `task-fix` repairs always route to `ready-to-merge`.
+            if category_label == "new-task" and has_borderline_signal:
+                target = "v0.2-candidate"
+            else:
+                target = "ready-to-merge"
         elif verdict == "CHANGES_REQUESTED":
             target = "waiting-on-author"
         elif evidence_blocked or ai_bounce_blocked:
             target = "waiting-on-author"
         else:
             target = "waiting-on-reviewer"
+
+    if category_label == "new-task" and target == "v0.2-candidate" and has_borderline_signal and "v0.2-borderline" not in extra_labels:
+        extra_labels.append("v0.2-borderline")
 
     remove_extra = list(remove_cat)
     if target in ("waiting-on-reviewer", "ready-to-merge", "v0.2-candidate") and "ai:needs-fix" in current_labels:
@@ -1389,6 +1684,7 @@ def handle_pr(
         pr_author=pr_author,
         current_assignees=current_assignees,
         target_state=target,
+        category_label=category_label,
         dry_run=dry_run,
     )
     current_base = str(((current.get("base") or {}).get("ref")) or "")
@@ -1404,6 +1700,9 @@ def handle_pr(
     is_assignable_scope = (len(touched_tasks) == 1) or (category_label == "task-fix")
     auto_assign_enabled = (category_label is not None) and (category_label in auto_assign_categories())
     engaged_low = {u.lower() for u in requested_reviewers} | {u.lower() for u in decisive_users}
+    if strict_approval_roster:
+        # Ineligible pending reviewers must not occupy a dedicated `task-fix` reviewer slot.
+        engaged_low = {u for u in engaged_low if u in eligible_approval_roster}
     # Staged assignment: start with `initial_reviewers_per_pr` primary reviewer(s) and
     # expand up to `reviewers_per_pr` once approvals accumulate (or when multiple prior
     # roster reviewers already reviewed an earlier commit of this PR).
@@ -1423,13 +1722,24 @@ def handle_pr(
         and needed_slots > 0
     ):
         # Prefer re-requesting roster reviewers who already reviewed an earlier commit
-        # so an author push after CHANGES_REQUESTED never spawns a third reviewer.
+        # (intentional grandfathering for in-flight `new-task` human discussions so an
+        # author push after CHANGES_REQUESTED finishes with the same reviewer instead of
+        # spawning a 3rd reviewer; `task-fix` stays strictly isolated to its own pool).
+        cfg_now = load_reviewer_config()
+        fix_pool_low = {
+            str(u).strip().lower()
+            for u in ((cfg_now.get("categories") or {}).get("task-fix") or [])
+            if str(u).strip()
+        }
         prior_candidates = [
             u
             for u in stale_reviewers
-            if u.lower() not in engaged_low and u.lower() != pr_author.lower()
+            if u.lower() not in engaged_low
+            and u.lower() != pr_author.lower()
+            and (category_label != "task-fix" or not fix_pool_low or u.lower() in fix_pool_low)
         ]
         workloads = fetch_reviewer_workloads(repo, roster)
+        pending_loads = fetch_reviewer_pending_loads(repo, roster)
         fresh_candidates = pick_reviewers(
             touched_tasks[0],
             pr_author=pr_author,
@@ -1438,6 +1748,8 @@ def handle_pr(
             exclude=engaged_low | {u.lower() for u in prior_candidates},
             category=category_label,
             workloads=workloads,
+            pending_workloads=pending_loads,
+            approval_count=approval_count,
         )
         candidates = prior_candidates + fresh_candidates
         for rev in candidates:
@@ -1447,10 +1759,23 @@ def handle_pr(
             if request_single_reviewer(repo, pr_number, rev, dry_run=dry_run):
                 newly_requested.append(rev)
         if len(engaged_low) + len(newly_requested) < target_slots:
-            capacity_warning = (
-                f"Only {len(engaged_low) + len(newly_requested)}/{target_slots} eligible reviewers assigned "
-                "(check `.github/reviewers.toml` & repo collaborator access)"
-            )
+            dom_pool = domain_pool_for_task(touched_tasks[0], category=category_label)
+            dom_prefix = touched_tasks[0].split("-")[0]
+            if dom_pool and approval_count >= 1:
+                capacity_warning = (
+                    f"⏳ `{approval_count} / {required_approvals}` approved — waiting for 2nd domain reviewer "
+                    f"for `{dom_prefix}` (domain pool: {', '.join(f'@{u}' for u in dom_pool)})"
+                )
+            elif dom_pool:
+                capacity_warning = (
+                    f"⏳ Domain `{dom_prefix}` pool ({', '.join(f'@{u}' for u in dom_pool)}) has no additional "
+                    "available reviewer right now (held for domain assignment)"
+                )
+            else:
+                capacity_warning = (
+                    f"Only {len(engaged_low) + len(newly_requested)}/{target_slots} eligible reviewers assigned "
+                    "(check `.github/reviewers.toml` & repo collaborator access)"
+                )
             print(f"::warning::PR #{pr_number}: {capacity_warning}")
 
     display_reviewers: list[str] = []

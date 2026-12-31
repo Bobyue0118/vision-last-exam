@@ -77,11 +77,25 @@ class DigestTests(unittest.TestCase):
         self.assertNotIn("#### Untriaged", text)
 
     def test_no_hold_keeps_the_existing_sections(self):
-        text = self.render(pr(1, "waiting-on-reviewer"), pr(2, "ready-to-merge"), pr(3))
+        p1 = pr(1, "waiting-on-reviewer")
+        p1["requested_reviewers"] = [{"login": "lijm48"}]
+        text = self.render(p1, pr(2, "ready-to-merge"), pr(3))
         self.assertNotIn("Held", text)
         self.assertIn("**Ready to Merge**: `1`", text)
         self.assertIn("**Waiting on Reviewer**: `1`", text)
         self.assertIn("**Untriaged**: `1`", text)
+        self.assertIn("#### Pending Reviews by Reviewer", text)
+        self.assertIn("| @lijm48 | `1` |", text)
+
+    def test_v02_candidate_open_pool_is_classified_as_held_not_untriaged(self):
+        text = self.render(
+            pr(10, "new-task", "v0.2-candidate"),
+            pr(11, "new-task", "v0.2-candidate", "v0.2-borderline"),
+        )
+        self.assertIn("**Held**: `2`", text)
+        self.assertIn("**Untriaged**: `0`", text)
+        self.assertIn("| `v0.2-candidate` | [#10]", text)
+        self.assertIn("| `v0.2-candidate (v0.2-borderline)` | [#11]", text)
 
     def test_v02_candidate_open_pool_is_classified_as_held_not_untriaged(self):
         text = self.render(

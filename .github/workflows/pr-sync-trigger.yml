@@ -7,13 +7,18 @@ name: PR Event Bridge
 
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened, ready_for_review, converted_to_draft, review_requested, closed]
+    types: [opened, edited, synchronize, reopened, ready_for_review, converted_to_draft, review_requested, labeled, unlabeled, closed]
 
 permissions:
   contents: read
 
 jobs:
   capture:
+    # Filter `labeled`/`unlabeled` to human-controlled routing labels only so queue
+    # bot updates (`waiting-on-reviewer`, `ready-to-merge`, etc.) never self-loop.
+    if: >-
+      (github.event.action != 'labeled' && github.event.action != 'unlabeled') ||
+      contains(fromJson('["v0.2-candidate","v0.2-borderline","design-todo","skip-ai-prescreen"]'), github.event.label.name)
     runs-on: ubuntu-latest
     steps:
       - name: Write PR lifecycle metadata

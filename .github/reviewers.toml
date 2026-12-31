@@ -17,15 +17,20 @@ auto_assign_categories = ["task-fix", "new-task"]
 # Shared reviewer pool (fallback when a category pool is not explicitly overridden)
 default = ["joeyyhu", "Qiming-Zhu", "rosierao", "hongxing-pan", "lijm48"]
 
-# Maintainers auto-assigned as PR Assignee (triggers GitHub email notification) once a PR reaches `ready-to-merge`
+# Maintainers auto-assigned as PR Assignee (triggers GitHub email notification) once a `task-fix` PR reaches `ready-to-merge`
 merge_maintainers = ["YihDu", "tongxuluo", "bijiaxihh", "WangRongsheng"]
+
+# Primary admin auto-assigned once a `new-task` PR reaches 2/2 Strong Accept (`ready-to-merge`);
+# all `merge_maintainers` admins may also merge or apply `v0.2-candidate` directly.
+new_task_curation_assignees = ["YihDu"]
 
 # Queue 3 (`design-todo`) & `[Idea]` core owners auto-assigned by issue-triage.yml
 [triage]
 design_admins = ["tongxuluo", "bijiaxihh"]
 idea_admins = ["tongxuluo"]
 
-# Per-category reviewer pools (`bijiaxihh` owns all `task-fix` PRs/Issues + `design-todo`; the 9-person pool focuses on `new-task`)
+# Per-category reviewer pools (`bijiaxihh` owns all `task-fix` PRs/Issues + `design-todo`;
+# `new-task` below serves as fallback only for future prefixes outside the 12 domains)
 [categories]
 task-fix = ["bijiaxihh"]
 new-task = ["joeyyhu", "Qiming-Zhu", "rosierao", "hongxing-pan", "lijm48", "WangRongsheng", "satsuki2486441738", "hxwxss", "haideraltahan"]
@@ -36,21 +41,26 @@ reviewers_per_pr = 1
 initial_reviewers_per_pr = 1
 required_approvals = 1
 
-# Optional per-reviewer cumulative workload caps (auto-assignment stops once cumulative load reaches cap)
+# Optional per-reviewer cumulative workload caps (currently no reviewer is capped)
 [max_workload]
-haideraltahan = 12
 
-# Optional per-domain overrides (leave empty to route evenly via `default`)
+# Per-domain reviewer pairs for `new-task` PRs (strictly scoped to the domain pool:
+# the two domain reviewers balance 1st review by live pending load, and the other
+# automatically takes 2nd review after 1/2 approval; single-reviewer domains hold at 1/2).
 [domains]
-phys      = []  # D01 Physical Sciences
-med       = []  # D02 Clinical Medicine
-bio       = []  # D03 Life Sciences & Agri-Food
-ind       = []  # D04 Industrial Engineering
-geo       = []  # D05 Civil & Earth Sciences
-trans     = []  # D06 Transportation & Aerospace
-sport     = []  # D07 Competitive Sports
-game      = []  # D08 Games & Magic
-music     = []  # D09 Music & Acoustics
-art       = []  # D10 Arts & Media
-comm      = []  # D11 Human Communication
-forensics = []  # D12 Forensics & Authentication
+phys      = ["lijm48", "tongxuluo"]              # D01 Physical Sciences
+med       = ["WangRongsheng"]                    # D02 Clinical Medicine (1st review)
+bio       = ["hxwxss", "haideraltahan"]          # D03 Life Sciences & Agri-Food
+ind       = ["lijm48", "haideraltahan"]          # D04 Industrial Engineering
+geo       = ["Qiming-Zhu", "joeyyhu"]            # D05 Civil & Earth Sciences
+trans     = ["YihDu", "Qiming-Zhu"]              # D06 Transportation & Aerospace
+sport     = ["YihDu", "bijiaxihh"]               # D07 Competitive Sports
+game      = ["joeyyhu", "hongxing-pan"]          # D08 Games & Magic
+music     = ["bijiaxihh", "YihDu"]               # D09 Music & Acoustics
+art       = ["rosierao", "tongxuluo"]            # D10 Arts & Media
+comm      = ["satsuki2486441738", "hongxing-pan"] # D11 Human Communication
+forensics = ["satsuki2486441738", "hongxing-pan"] # D12 Forensics & Authentication
+
+# Optional dedicated 2nd-review pools (used automatically once a PR reaches 1/2 approval)
+[domain_second_reviewers]
+med       = ["YihDu", "bijiaxihh", "rosierao"]   # D02 2nd review balanced across 3 reviewers
