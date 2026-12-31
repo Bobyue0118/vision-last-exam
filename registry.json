@@ -948,6 +948,12 @@
           "issue": 15,
           "reason": "The visible ripples do not uniquely identify the song or excerpt. The motion loses acoustic detail and provides no absolute time reference."
         },
+        "phys-balloon-count-001": {
+          "reason": "The initial ball count cannot be reliably inferred. The balloon conceals the balls and the recording provides no clear way to count each one."
+        },
+        "phys-balloon-count-002": {
+          "reason": "The visible pour does not establish the initial ball count. The hand obscures the transfer so the visible balls may not account for the full contents."
+        },
         "phys-balloon-count-003": {
           "reason": "The grader can reject semantically correct destinations. It checks free-text answers against a finite list of aliases."
         },
