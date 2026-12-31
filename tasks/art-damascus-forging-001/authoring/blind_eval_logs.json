@@ -1,0 +1,37 @@
+{
+  "task_id": "art-damascus-forging-001",
+  "evaluation_setting": "airgapped agent harness (web_search=0, outside_reads=0, local Python/OpenCV/FFmpeg/PIL enabled, zero hints)",
+  "runs": [
+    {
+      "model": "gpt-6.3-astra",
+      "effort": "xhigh",
+      "date": "2026-12-30",
+      "run_id": "mine-e45fe0f1",
+      "web_search": 0,
+      "code_execution": true,
+      "exit_code": 0,
+      "reward": 0,
+      "correct": 2,
+      "total": 10,
+      "accuracy": 0.2,
+      "is_injective": true,
+      "predictions": {
+        "clip_01": "patch_K",
+        "clip_02": "patch_G",
+        "clip_03": "patch_C",
+        "clip_04": "patch_H",
+        "clip_05": "patch_N",
+        "clip_06": "patch_P",
+        "clip_07": "patch_F",
+        "clip_08": "patch_M",
+        "clip_09": "patch_J",
+        "clip_10": "patch_L"
+      },
+      "failure_attribution": "Zero schema, injection, or timeout errors. Scored 2/10 (20.0%, reward=0): matched only clip_01->patch_K and clip_10->patch_L, while misassigning 8/10 clips across all three monochrome forging families--selecting 3 unused decoys (clip_07->patch_F, clip_08->patch_M, clip_09->patch_J), confusing tight vs shimmed 4-bar twists (clip_03->patch_C), misrouting multi-stage V-die mosaics (clip_04->patch_H, clip_06->patch_P), and confusing feather variants (clip_02->patch_G, clip_05->patch_N)."
+    }
+  ],
+  "classical_cv_baselines": {
+    "method": "optimal 10x18 Hungarian assignment on final encoded assets",
+    "summary": "All 8 baselines score reward=0: 5/8 score 0/10 (last-frame hist, last/8f radial FFT, 2D NCC, Sobel orientation), luminance L1 1/10, ORB 1/10, 8f grayscale hist 2/10; blind alphabetical guess 0/10 (reward=0); random injection 1/P(18,10)=6.30e-12."
+  }
+}
