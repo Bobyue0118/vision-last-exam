@@ -1,0 +1,35 @@
+{
+  "task_id": "art-canadian-smocking-001",
+  "evaluation_setting": "airgapped (web_search=0, no network, local Python/OpenCV/FFmpeg/PIL enabled; isolated workspace with instruction.md and 28 media assets only)",
+  "runs": [
+    {
+      "model": "gpt-6.3-astra",
+      "effort": "xhigh",
+      "run_id": "mine-45a6587f",
+      "exit_code": 0,
+      "reward": 0,
+      "correct": 2,
+      "total": 10,
+      "accuracy": 0.2,
+      "is_injective": true,
+      "error": null,
+      "predictions": {
+        "clip_01": "relief_G",
+        "clip_02": "relief_L",
+        "clip_03": "relief_A",
+        "clip_04": "relief_O",
+        "clip_05": "relief_N",
+        "clip_06": "relief_P",
+        "clip_07": "relief_C",
+        "clip_08": "relief_B",
+        "clip_09": "relief_H",
+        "clip_10": "relief_E"
+      },
+      "failure_attribution": "Zero schema, injection, or timeout errors. Scored 2/10 (20%, reward=0): matched only clip_08->B and clip_10->E while missing 8/10 across all 3 relief clusters. Five misses fell for unused same-creator decoys—notably clip_01 (3-pass wrong-side 4-petal waffle, GT N) misassigned to adversarial front-rosette decoy G, plus clip_02->L, clip_03->A, clip_04->O, clip_06->P—and three were intra-cluster confusions (clip_05->N in C3, clip_07->C in C1, clip_09->H in C2), confirming 3D wrong-to-right cloth-buckling inversion is the bottleneck."
+    }
+  ],
+  "non_visual_and_cv_baselines": {
+    "prompt_only_alphabetical": {"correct": 0, "total": 10, "reward": 0},
+    "classical_cv_hungarian_10_methods": {"max_correct": 2, "total": 10, "reward": 0, "note": "Luminance, 32-bin hist, 2D FFT, Sobel (raw+flip), Laplacian, flip+90deg NCC, and flip-ORB all score 0-2/10 (reward=0)."}
+  }
+}
