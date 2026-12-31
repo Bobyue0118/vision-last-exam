@@ -1,0 +1,37 @@
+{
+  "source": "UPenn OPenn Ms. Codex 1102",
+  "work": 1,
+  "study_source_web_frames": [
+    50,
+    81
+  ],
+  "study_original_numbers": [
+    20,
+    35
+  ],
+  "seed": 8866205516744112494,
+  "count_all": 16,
+  "side": 84,
+  "count_per_face": 4,
+  "recto_span": [
+    196,
+    864,
+    45
+  ],
+  "verso_span": [
+    244,
+    1296,
+    78
+  ],
+  "verso_x_range": [
+    380,
+    950
+  ],
+  "recto_y_range": [
+    346,
+    1360
+  ],
+  "gap": 24,
+  "policy": "Keep every source and crop origin from the previous 16-leaf version. Draw four origins on a contracted interval, then add 107 times zero-based rank to each. Keep legacy RNG draws to preserve all coordinates, discarding every legacy identity, orientation and anchor. Independently shuffle both sets and draw reflection states on both axes.",
+  "mount_seed": 8203144106522784954
+}

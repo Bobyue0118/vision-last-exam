@@ -1,0 +1,47 @@
+[
+  {
+    "model": "gpt-6-astra",
+    "run": "first",
+    "reward": 0,
+    "input_manifest_sha256": "52074e9dfbe982f14b26b43ab22a072c7d21fcd725ca7675257b234c20960843",
+    "answer_sha256": "7c335b96845e58464da07fd52bae7efba8e3f0d45f86a4fb70c1155987c11160",
+    "details": {
+      "order_errors_1based": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "missing_links_after_index": [
+        10,
+        14,
+        15
+      ],
+      "summary": "0/16 positions and 12/15 directed links, missing links after positions [10, 14, 15]"
+    }
+  },
+  {
+    "model": "gpt-6.2-astra",
+    "run": "second",
+    "reward": 1,
+    "input_manifest_sha256": "52074e9dfbe982f14b26b43ab22a072c7d21fcd725ca7675257b234c20960843",
+    "answer_sha256": "3a02fae57b7b2746bf615fc65cc9a8db80a8a3f187feba1b90d74fea093f3688",
+    "details": {
+      "order_errors_1based": [],
+      "missing_links_after_index": [],
+      "summary": "16/16 positions and 15/15 directed links"
+    }
+  }
+]

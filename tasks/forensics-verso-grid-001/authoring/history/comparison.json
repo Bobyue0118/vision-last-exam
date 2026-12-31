@@ -1,0 +1,14 @@
+[
+  {
+    "run": "first",
+    "raw_sha256": "b3da2ca5c1178c73b14f668ff4d97487fdadf4a1baa345c9c4f33e944cbfef5b",
+    "old_score": 1,
+    "converted_reward": 1
+  },
+  {
+    "run": "second",
+    "raw_sha256": "ea0b8eb61ea0214691ecefd51642bf01f029cbde584bf281700728e0c9075a98",
+    "old_score": 1,
+    "converted_reward": 1
+  }
+]

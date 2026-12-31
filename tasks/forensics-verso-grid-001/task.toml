@@ -1,0 +1,38 @@
+schema_version = "1.4"
+artifacts = [{ source = "/workspace/answer.json", destination = "answer.json" }]
+
+[task]
+name = "vle/forensics-verso-grid-001"
+version = "0.1.0"
+description = "Recover the binding order of 16 manuscript leaves from facing-page traces in 128 unmarked strips."
+keywords = ["vle", "forensics", "document examination", "show-through", "recto", "verso", "reflection"]
+
+[metadata]
+benchmark = "Vision's Last Exam (VLE)"
+domain = "D12 Forensics & Authentication"
+capability = "I. Micro-Perception"
+modality = "multi_image"
+source_platform = "University of Pennsylvania Libraries, OPenn"
+source_id = "Ms. Codex 1102, web images 1423_0050 through 1423_0081"
+source_license = "PDM-1.0"
+face_policy = "strict_zero_face"
+audio_removed = true
+image_count = 128
+image_resolution = "864x84 (64 front strips), 84x1296 (64 back strips)"
+reward_rule = "Exact directed binding sequence of 16 leaves using the minimum front ID on each leaf."
+
+[agent]
+timeout_sec = 7200
+
+[environment]
+build_timeout_sec = 900
+cpus = 4
+memory_mb = 8192
+storage_mb = 10240
+workdir = "/workspace"
+network_mode = "public"
+
+[verifier]
+timeout_sec = 120
+environment_mode = "shared"
+user = "root"
