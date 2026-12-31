@@ -18,8 +18,9 @@ def normalized(text):
             continue
         name=ud.name(c,"")
         if name.startswith("HENTAIGANA LETTER "):
-            label=name.removeprefix("HENTAIGANA LETTER ").rsplit("-",1)[0]
-            c=KANA.get(label,c)
+            label,sep,tail=name.removeprefix("HENTAIGANA LETTER ").rpartition("-")
+            if sep and tail.isdigit():
+                c=KANA.get(label,c)
         c=OLD_NEW.get(c,c)
         if c in "々ゝゞ" and out:
             prev=out[-1]
