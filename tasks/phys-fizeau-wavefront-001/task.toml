@@ -1,0 +1,41 @@
+schema_version = "1.4"
+
+artifacts = [
+    { source = "/workspace/answer.json", destination = "answer.json" },
+]
+
+[task]
+name = "vle/phys-fizeau-wavefront-001"
+version = "0.1.0"
+description = "Self-calibrating unknown-step He-Ne Fizeau interferometry across 4-vane spider-obscured Cassegrain mirrors: signed Zernike decoding, coherent multi-quadrant PV metrology, and buried sub-wavelength pit localization"
+keywords = ["vle", "superhuman-vision", "interferometry", "phase-unwrapping", "zernike", "optical-metrology", "phys"]
+
+[metadata]
+benchmark = "Vision's Last Exam (VLE)"
+domain = "D01 Physical Sciences"
+capability = "III. Super-Decoding"
+modality = "multi_image"
+source_platform = "synthetic_optics"
+source_id = "fizeau_psi_synthetic_001"
+source_license = "Original-Synthetic-CC-BY-4.0"
+face_policy = "strict_zero_face"
+audio_removed = true
+image_count = 30
+image_resolution = "512x512"
+reward_rule = "binary pass/fail {0, 1}: 1 iff all 6 mirrors match exact signed Zernike aberration class, tilt-removed PV surface error within +-15.0 nm, and buried polishing-pit center within 6.0 px Euclidean distance"
+
+[agent]
+timeout_sec = 7200
+
+[environment]
+build_timeout_sec = 600
+cpus = 4
+memory_mb = 8192
+storage_mb = 10240
+workdir = "/workspace"
+network_mode = "public"
+
+[verifier]
+timeout_sec = 120
+environment_mode = "shared"
+user = "root"
