@@ -30,3 +30,7 @@ Run `python3 authoring/replay.py` from the task folder. It grades the locked JSO
 ## Development history
 
 An earlier direction-and-time-only pilot obtained 16/16 using cabinet color asymmetry. Three further trials on a wider view including that cabinet obtained 16/16 each with the two-zone requirement. The final view removes the cabinet and retains the moving shoulder and chassis. All 16 test passages and all four calibrations were retained, with unchanged direction and time labels. The two-zone error budgets stayed fixed when the field of view changed. Pilot results are separate from the six final runs.
+
+## Flagship xhigh airgapped recheck
+
+A fresh `GPT-6.3 Astra` run at `xhigh` used only the two submitted videos in an airgapped container with mediated shell/image tools. Web search, MCP, host files, browsers, memory, skills and other built-in tools were disabled; only a mediated shell and image viewer were available. It ran for 776.19 seconds, made 145 shell calls and 6 image inspections, then timed out before writing `answer.json`. There was no score or partial prediction, so this is recorded as a frontier failure rather than a pass. The exact isolation manifest and input hashes are in `authoring/xhigh_eval.md`.

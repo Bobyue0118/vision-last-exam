@@ -36,6 +36,10 @@ The key is measured from the same exposures in the **excluded direct view** befo
 
 The largest time error of the input-only fit is one frame. The ±2 frame budget spans the 33.3 ms sample interval and the extra exposure of uncertainty from motion blur. The waveform limits apply to the full two-zone vector, so easy near-zero frames cannot drown out a missed pulse. Holding out each calibration block from both fits in turn yielded 11.2–15.4% relative error on that block. Those four blocks also informed the design, so these numbers are internal diagnostics. The local bound accommodates grazing sweeps with small denominators, while the stricter joint bound demands separation of the two peaks over the whole recording. Duplicating the fitted average into both zones gives about 54.1% joint error and fails. The delivered fit reaches 24.38% joint error, with query 09 at 58.57% locally, close to its 60% limit.
 
+## Flagship xhigh recheck
+
+`GPT-6.3 Astra xhigh` was rerun in an airgapped container with only the two public input videos and mediated shell/image tools. After 776.19 seconds, 145 shell calls and 6 image inspections, it timed out before writing `answer.json`; it therefore did not clear the task. The isolation manifest, hashes and exact restrictions are recorded in `xhigh_eval.md`.
+
 ## Reproduction
 
 Use Python with the packages specified in the Dockerfile, plus FFmpeg and FFprobe. Local authoring used Python 3.11.15, NumPy 2.4.4, OpenCV 4.13.0, SciPy 1.17.1 and FFmpeg 4.2.2 on macOS arm64. Run from this task directory.
